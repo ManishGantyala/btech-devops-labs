@@ -1,6 +1,6 @@
 # Experiment 10 – Selenium Automated Testing
 
-## Objective
+## Aim
 
 To install and use Selenium WebDriver for automated browser testing, first with a basic browser automation check, and then to automate and verify submission of the TechFest event registration form (from Experiments 01/07).
 
@@ -172,6 +172,17 @@ The virtual environment is created at `experiment-10/.venv` and is git-ignored. 
 
 ## Actual Commands and Verification Performed
 
+0. If the virtual environment does not yet exist, create it and install Selenium (run once):
+
+   ```bash
+   cd experiment-10
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install selenium==4.47.0
+   ```
+
+   Skip this step if `.venv/` already exists.
+
 1. Activate the virtual environment:
 
    ```bash
@@ -227,6 +238,6 @@ Selenium test passed successfully.
 
 Both results confirm Selenium was able to attach to the running Chromium session via `debuggerAddress`, interact with a real page (or the TechFest form), and correctly read back the resulting state — completing the flow described in [Complete Testing Flow](#complete-testing-flow) above.
 
-## Conclusion
+## Result
 
 Selenium 4.47.0 was installed and used, via Selenium WebDriver and ChromeDriver, to automate two browser test scenarios against a running Chromium instance (151.0.7922.108) on WSL/Linux, connected to via its remote debugging address (`127.0.0.1:9222`): a basic page-title check against `https://example.com`, and an end-to-end form submission check against the TechFest registration app at `http://localhost:8082`. Both scripts executed successfully, with `test_browser.py` printing the expected page title and `test_techfest.py` confirming the registration form correctly returned `"Registration successful!"`.

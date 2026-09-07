@@ -1,6 +1,6 @@
 # Experiment 11 – JavaScript Calculator Selenium Automated Testing
 
-## Objective
+## Aim
 
 To use Selenium WebDriver to automate and verify a simple JavaScript calculator application — entering two numbers, clicking Add, and asserting the computed result is correct.
 
@@ -107,18 +107,31 @@ experiment-11/
 
 ## `index.html`
 
-Defines the calculator page: a `firstNumber` input, a `secondNumber` input, an `addButton` button (calling `addNumbers()` on click), and a `result` element that displays the computed sum:
+This is a self-contained HTML file specific to Experiment 11 — it defines the calculator page and is separate from the `index.html` used by the TechFest registration form in Experiments 01/07/12.
 
 ```html
-<label for="firstNumber">First Number:</label>
-<input type="number" id="firstNumber">
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JavaScript Calculator</title>
+</head>
 
-<label for="secondNumber">Second Number:</label>
-<input type="number" id="secondNumber">
+<body>
+    <h1>JavaScript Calculator</h1>
 
-<button id="addButton" onclick="addNumbers()">Add</button>
+    <label for="firstNumber">First Number:</label>
+    <input type="number" id="firstNumber">
 
-<p>Result: <span id="result"></span></p>
+    <label for="secondNumber">Second Number:</label>
+    <input type="number" id="secondNumber">
+
+    <button id="addButton" onclick="addNumbers()">Add</button>
+
+    <p>Result: <span id="result"></span></p>
+
+    <script src="script.js"></script>
+</body>
+</html>
 ```
 
 ## `script.js`
@@ -191,6 +204,6 @@ Selenium test passed successfully.
 
 This result confirms Selenium was able to attach to the running Chromium session via `debuggerAddress`, enter `10` and `20` into the calculator's input fields, click `addButton`, and correctly read back `30` as the computed result — completing the flow described in [Complete Testing Flow](#complete-testing-flow) above.
 
-## Conclusion
+## Result
 
 Selenium 4.47.0, reused from the Experiment 10 virtual environment, was used via Selenium WebDriver and ChromeDriver to automate the JavaScript calculator application on a running Chromium instance (151.0.7922.108) on WSL/Linux, connected to via its remote debugging address (`127.0.0.1:9222`). The test entered `10` and `20`, clicked `addButton`, and asserted the `#result` element showed `"30"`. The script executed successfully, printing `Calculator result: 30` and `Selenium test passed successfully.`

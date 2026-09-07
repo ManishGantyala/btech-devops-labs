@@ -136,7 +136,7 @@ docker build -t techfest-app:v1 .
 docker run -d --name techfest-container -p <host-port>:80 techfest-app:v1
 ```
 
-Replace `<host-port>` with any available port on the host machine (the specific port used when this experiment was originally run was not recorded). Choose a port that is not already in use — check with `sudo lsof -i :<port>` before running.
+Replace `<host-port>` with any available port on the host machine. Choose a port that is not already in use — check with `sudo lsof -i :<port>` before running.
 
 | Flag | Meaning |
 |---|---|
@@ -176,7 +176,7 @@ Change it to:
 
 Save the file.
 
-**Observe:** This is the only line changed between the Experiment 01 and Experiment 07 versions of `index.html`. The modification is already reflected in the current `index.html` in this experiment's directory.
+**Observe:** This is the only line changed between the Experiment 01 and Experiment 07 versions of `index.html`. Save the file — the change takes effect in the next `docker build`.
 
 ### Step 6 — Build `techfest-app:v2`
 

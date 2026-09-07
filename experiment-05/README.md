@@ -38,10 +38,10 @@ Checkout --> Validate --> Deploy --> Verify
 - **Deploy** — publishes the application to `/var/www/jenkins-demo`, served by Nginx.
 - **Verify** — confirms the deployment succeeded.
 
-Separately from *what* the pipeline does is *what starts it* — its **trigger**. This experiment was carried out in two parts, in the order they were actually done:
+Separately from *what* the pipeline does is *what starts it* — its **trigger**. This experiment is carried out in two parts. Complete Part A (manual pipeline) in full before starting Part B (automatic trigger) — Part B builds on and extends Part A.
 
-- **Part A** — the pipeline above, started manually (**Build Now**). This was the original working implementation and is what proves the CI/CD stages themselves work correctly.
-- **Part B** — the same goal extended so a `git push` to `main` on GitHub starts the pipeline automatically, with no manual click. This was added *after* Part A was already working, as a second, automatic trigger for the same underlying pipeline.
+- **Part A** — the pipeline above, started manually (**Build Now**). This proves the CI/CD stages themselves work correctly.
+- **Part B** — the same pipeline extended so a `git push` to `main` on GitHub starts it automatically, with no manual click. Do not attempt Part B until Part A produces `Finished: SUCCESS`.
 
 ## Prerequisites — Before Part A
 
@@ -69,7 +69,7 @@ sudo chown -R jenkins:jenkins /var/www/jenkins-demo
 
 ## Part A — Configure Jenkins for the GitHub Repository
 
-*(Original, manually-triggered implementation.)*
+Complete all six steps before moving to Part B.
 
 ### Step 1 — Configure GitHub PAT Credentials
 
@@ -144,7 +144,7 @@ Finished: SUCCESS
 
 ## Part B — Automatic Trigger on GitHub Push (Alternative/Extension)
 
-*(Added after Part A was already working.)*
+Do not start Part B until Part A produces `Finished: SUCCESS`.
 
 ### Step 1 — Requirement for Automatic Trigger
 
@@ -224,10 +224,10 @@ git push origin main
 **Observe:** The console output began with:
 
 ```text
-Started by GitHub push by ManishGantyala
+Started by GitHub push by <your-GitHub-username>
 ```
 
-This line is the key evidence distinguishing an automatic, webhook-triggered build from a manually triggered one.
+The username shown will be your own GitHub username. This line is the key evidence distinguishing an automatic, webhook-triggered build from a manually triggered one.
 
 ### Step 6 — Verify Successful Pipeline Execution
 
@@ -254,7 +254,7 @@ Finished: SUCCESS
 | ngrok shows an active public forwarding URL | ngrok terminal | The local Jenkins instance is reachable from the internet |
 | Webhook listed under GitHub repository Webhooks settings | GitHub → Settings → Webhooks | GitHub is configured to notify Jenkins on push |
 | New build appears in Jenkins without clicking Build Now | Jenkins build history | The webhook actually triggered a build |
-| Build console output begins `Started by GitHub push by ManishGantyala` | Console Output | Confirms the build was webhook-triggered, not manual |
+| Build console output begins `Started by GitHub push by <your-GitHub-username>` | Console Output | Confirms the build was webhook-triggered, not manual |
 | Automatically triggered build also ends `Finished: SUCCESS` | Console Output | The automatic trigger produces a fully working pipeline run |
 
 ## Common Mistakes
@@ -281,9 +281,9 @@ Finished: SUCCESS
 | GitHub → Settings → Webhooks | Notify Jenkins of pushes to `main` |
 | Jenkins pipeline job → GitHub push trigger option | Let Jenkins act on the incoming webhook |
 | `git push origin main` | Trigger event for the automatic pipeline run |
-| Console Output: `Started by GitHub push by ManishGantyala` | Evidence of an automatic, webhook-triggered build |
+| Console Output: `Started by GitHub push by <your-GitHub-username>` | Evidence of an automatic, webhook-triggered build |
 | Console Output: `Finished: SUCCESS` | Evidence the pipeline completed successfully |
 
 ## Result
 
-CI/CD was demonstrated successfully using a Jenkins Pipeline connected to this project's GitHub repository. In Part A, the pipeline — Checkout, Validate, Deploy, Verify — was configured and run manually via **Build Now**, deploying the application to `/var/www/jenkins-demo` behind Nginx, with the console output ending in `Finished: SUCCESS`. In Part B, automatic triggering on a push to `main` was subsequently added and verified using a GitHub webhook tunneled through ngrok (required because Jenkins runs locally inside WSL2); the resulting build's console output began with `Started by GitHub push by ManishGantyala` and again ended in `Finished: SUCCESS`, confirming the automatic trigger produced a fully successful pipeline run.
+CI/CD was demonstrated successfully using a Jenkins Pipeline connected to a GitHub repository. In Part A, the pipeline — Checkout, Validate, Deploy, Verify — was configured and run manually via **Build Now**, deploying the application to `/var/www/jenkins-demo` behind Nginx, with the console output ending in `Finished: SUCCESS`. In Part B, automatic triggering on a push to `main` was subsequently added and verified using a GitHub webhook tunneled through ngrok (required because Jenkins runs locally inside WSL2); the resulting build's console output began with `Started by GitHub push by <your-GitHub-username>` and again ended in `Finished: SUCCESS`, confirming the automatic trigger produced a fully successful pipeline run.

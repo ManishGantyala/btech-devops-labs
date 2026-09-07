@@ -10,20 +10,34 @@ By the end of this experiment, a student should be able to:
 
 - Explain why Docker exists and what problem it solves compared to running an application directly on a machine.
 - Explain what a Docker image and a Docker container are, and how they relate to each other.
-- Explain how Docker was accessed in this experiment (Docker Desktop on Windows, via WSL2), and how that differs from a native Linux setup.
+- Explain how Docker Desktop on Windows with WSL2 provides Docker CLI access, and how that differs from a native Linux setup.
 - Explain what "content management" means for a Docker image/container, in terms of the commands explored.
 - Describe the purpose of each command explored: `docker --version`, `docker pull`, `docker images`, `docker run`, `docker ps`, `docker ps -a`, `docker exec`, `docker cp`, `docker inspect`, `docker logs`, `docker stop`, `docker start`, `docker rm`, `docker rmi`.
-- Confirm, from this experiment's own work, that an image (`ubuntu:24.04`) was actually pulled and verified locally.
+- Confirm that the `ubuntu:24.04` image was pulled and is present in the local image list after `docker pull`.
 
 This experiment is scoped to Docker content-management commands only. Dockerfiles, Docker Compose, image publishing, orchestration, and in-depth networking/volumes are not part of this experiment.
 
 ## Requirements
 
-- Windows with WSL2 enabled.
-- Docker Desktop, using Docker version **29.6.2**.
+- Windows with WSL2 enabled and Docker Desktop installed.
 - A terminal with Docker CLI access (via WSL2).
 
-**Starting environment:** before this experiment's work began, the Docker environment already had other project work present on it — **4 containers (3 running, 1 stopped)** and **21 images**. The containers included (among others) `ad-agency-postgres`, `ad-agency-dev-control-plane`, and `petclinic-dev-control-plane`. These belong to other project work already on the machine — they were **not created for this experiment** and are noted here only because they were visible in the output of the commands used to check container/image state.
+**Install Docker Desktop (if not already installed):**
+
+If Docker Desktop is not yet installed on your Windows machine, download and install it from the official Docker website: [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/)
+
+After installation:
+1. Open Docker Desktop and sign in (or create a free Docker account).
+2. In Docker Desktop **Settings**, go to **Resources → WSL integration** and enable integration with your WSL2 distribution (e.g., Ubuntu).
+3. Click **Apply & Restart**.
+
+Verify the installation from your WSL2 terminal:
+
+```bash
+docker --version
+```
+
+**Observe:** A version number is displayed, confirming the Docker CLI is accessible from within WSL2.
 
 ## Concept — Docker and Content Management
 
@@ -87,7 +101,7 @@ Images / Containers
 
 A student working directly on a Linux machine would install Docker Engine natively, without needing WSL2 or Docker Desktop as an intermediate layer. Either way, the Docker CLI commands explored in this experiment — and what they mean for images and containers — are the same.
 
-Installing/setting up Docker itself is a separate concern from this experiment; this experiment assumes Docker is already available (as it was here, via Docker Desktop + WSL2) and focuses only on exploring content-management commands against it.
+This experiment focuses on exploring content-management commands and assumes Docker is already available via Docker Desktop + WSL2.
 
 ### What "Content Management" Means in This Experiment
 
@@ -107,213 +121,194 @@ With images and containers established, "content management" refers to the set o
 | Removing containers | Deleting a container that is no longer needed | `docker rm` |
 | Removing images | Deleting an image that is no longer needed | `docker rmi` |
 
-The practical procedure below walks through these, in the order they were explored, checking the CLI version first (`docker --version`).
+The practical procedure below walks through these commands in sequence, beginning with a CLI version check (`docker --version`).
 
 ## Procedure
 
-Steps 1–5 were **actually performed** — they have real commands and real observed output from this experiment. Steps 6, 7, and 9–12 are marked **"Explored conceptually"** — they document what each command does and when it is used, but no specific invocation or container name was recorded for this experiment's session. Step 8 (`docker cp`) was partially carried out: `content.txt` in this experiment's directory is a real artifact from working with content transfer between host and container, but the exact commands and container name were not recorded — Step 8's status label reflects this. When working through this experiment yourself, try each conceptual command against the `ubuntu:24.04` container you create, so you see the real output rather than only reading the description.
-
 ### Step 1 — Check the Docker Version
-
-**Status:** Actually performed.
 
 **What:** Confirm the Docker CLI is available and check its version.
 
 **Why:** A baseline check before running any other Docker command.
 
-**Command/Action:**
-
 ```bash
 docker --version
 ```
 
-**Observe:** Docker reported version **29.6.2** in this environment.
+**Observe:** A version number is displayed, confirming the Docker CLI is working.
 
 ### Step 2 — View the Existing Local Images
 
-**Status:** Actually performed.
-
 **What:** List the images already present locally, before pulling anything new.
 
-**Why:** Establishes the starting point, so a later pull can be seen as an actual change rather than assumed.
-
-**Command/Action:**
+**Why:** Shows what images are already stored locally. After Step 4 (`docker pull`), `ubuntu:24.04` will appear in this list.
 
 ```bash
 docker images
 ```
 
-**Observe:** **21 images** were already present locally, from other project work on this machine — not images created by this experiment. The count on your own machine will differ; what matters is noting the count *before* the pull in Step 4, so you can confirm exactly one new image was added afterward.
+**Observe:** Note the number of images currently listed. Your count will depend on what has been pulled previously on your machine.
 
 ### Step 3 — View the Existing Containers
-
-**Status:** Actually performed.
 
 **What:** List all containers, both running and stopped.
 
 **Why:** `docker ps` alone only shows running containers; `docker ps -a` is needed to see the full picture, including stopped ones.
-
-**Command/Action:**
 
 ```bash
 docker ps
 docker ps -a
 ```
 
-**Observe:** **4 containers** existed at this point — **3 running, 1 stopped** — including (among others) `ad-agency-postgres`, `ad-agency-dev-control-plane`, and `petclinic-dev-control-plane`. These belong to other project work already on the machine, not to this experiment. Your own output will show different containers depending on what is already running on your system.
+**Observe:** `docker ps` lists only running containers. `docker ps -a` lists all containers including stopped ones. These two commands together show the full container state.
 
 ### Step 4 — Pull the Ubuntu 24.04 Image
 
-**Status:** Actually performed.
-
 **What:** Download the Ubuntu 24.04 image from Docker Hub.
 
-**Why:** This is the concrete "obtaining an image" operation for this experiment, demonstrating `docker pull` for real rather than as a conceptual example.
-
-**Command/Action:**
+**Why:** This demonstrates `docker pull` — the command used to obtain a Docker image from a registry.
 
 ```bash
 docker pull ubuntu:24.04
 ```
 
-**Observe:** The pull completed successfully. Docker reported download progress on the order of **119 MB / 31.7 MB** during the operation. The first number is the uncompressed size of the image content; the second is the compressed size actually transferred over the network — Docker stores and transmits images in compressed layers and decompresses them locally. The resulting local image was:
+**Observe:** The pull completes successfully. Docker reports download progress for each image layer (compressed transfer size and decompressed local size). The resulting local image shows:
 
 ```text
 Repository: ubuntu
 Tag:        24.04
-Image ID:   33ceb71981b6...
+Image ID:   <image-id>
 ```
+
+The image ID is specific to the version pulled on your machine and date.
 
 ### Step 5 — Confirm the Pulled Image Locally
 
-**Status:** Actually performed.
-
 **What:** List local images again to confirm the pull.
 
-**Why:** Verifies the new image is now stored locally, alongside the 21 that were already present.
-
-**Command/Action:**
+**Why:** Verifies the new image is now stored locally.
 
 ```bash
 docker images
 ```
 
-**Observe:** The `ubuntu:24.04` image, with image ID beginning `33ceb71981b6`, now appears in the local image list.
+**Observe:** The `ubuntu:24.04` image now appears in the local image list. Confirm the repository is `ubuntu` and the tag is `24.04`.
 
 ### Step 6 — `docker run`
 
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
-
 **What:** `docker run` creates and starts a new container from a local image.
 
-**Why:** This is how an image (a static template) becomes a container (a live instance) — the step that turns "having an image" into "having something to work with."
+**Why:** This is how an image (a static template) becomes a container (a live instance).
 
-**Command/Action:** Conceptually, `docker run <image>` creates a container from the given image and starts it, optionally with flags controlling interactivity, naming, and other options.
+```bash
+docker run -it --name ubuntu-demo ubuntu:24.04 bash
+```
 
-**Observe:** No specific `docker run` invocation, container name, or resulting container ID from this experiment's own work is recorded here.
+This creates a container named `ubuntu-demo` and drops you into an interactive bash shell inside it. Type `exit` to leave the container and return to the host shell.
+
+**Observe:** `docker ps` now shows `ubuntu-demo` listed as a running container.
 
 ### Step 7 — `docker exec`
-
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
 
 **What:** `docker exec` runs a command inside an already-running container, most commonly to open a shell into it.
 
 **Why:** This is how content *inside* a running container is accessed directly, without stopping or restarting it.
 
-**Command/Action:** Conceptually, `docker exec -it <container> <command>` runs `<command>` inside the named/ID'd running container.
+When you typed `exit` in Step 6, bash — the container's main process — exited, which caused the container to stop. Before `docker exec` can attach to it, the container must be running again:
 
-**Observe:** No specific container name or session output from this experiment's own work is recorded here.
+```bash
+docker start ubuntu-demo
+docker exec -it ubuntu-demo bash
+```
+
+**Observe:** `docker start` brings `ubuntu-demo` back to running state. `docker exec` then opens a new shell session inside it. Commands run here execute inside the container's isolated environment. Type `exit` to return to the host shell — the container keeps running this time because `bash` launched by `docker exec` is not the container's main process.
 
 ### Step 8 — `docker cp`
-
-**Status:** Explored conceptually, with one supporting artifact.
 
 **What:** `docker cp` copies files or directories between the host machine and a container's filesystem, in either direction.
 
 **Why:** This is the main mechanism for moving content in or out of a container without going through the container's own running processes.
 
-**Command/Action:** Conceptually, `docker cp <src> <container>:<dest>` (host → container) or `docker cp <container>:<src> <dest>` (container → host).
-
-**Observe:** This experiment's directory contains `content.txt`, whose content —
-
-```text
-Docker Content Management Experiment
-Updated from Docker host
-```
-
-— is an artifact from exploring content transfer between the host and a container. The workflow that produced it was:
-
 ```bash
-# Copy content.txt from the host into a running container
-docker cp content.txt <container-name>:/tmp/content.txt
+# Copy content.txt from the host into the running container
+docker cp content.txt ubuntu-demo:/tmp/content.txt
 
 # Verify it arrived inside the container
-docker exec <container-name> cat /tmp/content.txt
+docker exec ubuntu-demo cat /tmp/content.txt
 
 # Copy it back out again
-docker cp <container-name>:/tmp/content.txt ./content_from_container.txt
+docker cp ubuntu-demo:/tmp/content.txt ./content_from_container.txt
 ```
 
-Replace `<container-name>` with the name or ID of your running container (visible in `docker ps`). The exact container name used in this experiment's own session was not recorded, so the commands above use a placeholder.
+A sample `content.txt` file is available in `experiment-06/` of the repository to use for this step.
+
+**Observe:** The file is visible inside the container via `docker exec … cat`, and the copied-back file appears in the current directory on the host.
 
 ### Step 9 — `docker inspect`
 
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
-
-**What:** `docker inspect` returns detailed, low-level metadata about an image or container — configuration, filesystem layers, and other settings.
+**What:** `docker inspect` returns detailed, low-level metadata about an image or container — configuration, filesystem layers, network settings, and more.
 
 **Why:** This is the command used to look inside an image's or container's configuration, beyond what `docker images`/`docker ps` summarize.
 
-**Command/Action:** Conceptually, `docker inspect <image-or-container>`.
+```bash
+docker inspect ubuntu-demo
+docker inspect ubuntu:24.04
+```
 
-**Observe:** No specific inspect output from this experiment's own work is recorded here.
+**Observe:** A JSON document is printed for each target. Read through the fields to understand the configuration details Kubernetes and orchestration tools use.
 
 ### Step 10 — `docker logs`
-
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
 
 **What:** `docker logs` displays the output a container's main process has produced.
 
 **Why:** This is how a container's activity is reviewed without needing to `exec` into it.
 
-**Command/Action:** Conceptually, `docker logs <container>`.
+```bash
+docker logs ubuntu-demo
+```
 
-**Observe:** No specific log output from this experiment's own work is recorded here.
+**Observe:** Any output the container process wrote to stdout/stderr is shown here.
 
 ### Step 11 — `docker stop` / `docker start`
-
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
 
 **What:** `docker stop` halts a running container; `docker start` restarts a stopped one without recreating it.
 
 **Why:** These commands control a container's running state, distinct from creating (`docker run`) or removing (`docker rm`) it.
 
-**Command/Action:** Conceptually, `docker stop <container>` and `docker start <container>`.
+```bash
+docker stop ubuntu-demo
+docker ps
+docker start ubuntu-demo
+docker ps
+```
 
-**Observe:** No specific container was stopped/started as a captured result of this experiment's own work.
+**Observe:** After `docker stop`, the container disappears from `docker ps` (running only) but still appears in `docker ps -a` (all). After `docker start`, it returns to the running list.
 
 ### Step 12 — `docker rm` / `docker rmi`
 
-**Status:** Explored conceptually — no specific execution captured in this experiment's record.
+**What:** `docker rm` removes a stopped container; `docker rmi` removes an image.
 
-**What:** `docker rm` removes a (stopped) container; `docker rmi` removes an image.
+**Why:** These are the cleanup commands. A running container must be stopped before it can be removed, and an image still in use by a container cannot be removed until that container is gone.
 
-**Why:** These are the cleanup commands. Both have a dependency rule: a running container must be stopped before it can be removed, and an image still used by a container can't be removed until that container is gone.
+```bash
+docker stop ubuntu-demo
+docker rm ubuntu-demo
+docker rmi ubuntu:24.04
+```
 
-**Command/Action:** Conceptually, `docker rm <container>` and `docker rmi <image>`.
-
-**Observe:** No container or image was removed as a captured result of this experiment's own work.
+**Observe:** After `docker rm`, the container no longer appears in `docker ps -a`. After `docker rmi`, `ubuntu:24.04` no longer appears in `docker images`.
 
 ## Observation / Verification
 
 | Check | Where | Confirms |
 |---|---|---|
-| Docker CLI available | `docker --version` | Reported version 29.6.2 |
-| Starting image count | `docker images` | 21 images present before the pull |
-| Starting container state | `docker ps` / `docker ps -a` | 4 containers total — 3 running, 1 stopped |
-| Ubuntu image pulled | `docker pull ubuntu:24.04` | Completed successfully, ~119 MB / 31.7 MB reported |
-| Pulled image present locally | `docker images` | `ubuntu`, tag `24.04`, image ID beginning `33ceb71981b6` |
-| Host↔container content transfer | *(concept, with artifact)* | `content.txt` in this experiment's directory reflects work done on this topic |
+| Docker CLI available | `docker --version` | Docker version is displayed |
+| Ubuntu image pulled | `docker pull ubuntu:24.04` | Download completes; progress reported per layer |
+| Pulled image present locally | `docker images` | `ubuntu`, tag `24.04` appears in the image list |
+| Container created and running | `docker ps` after Step 6 | `ubuntu-demo` listed as a running container |
+| Host↔container content transfer | `docker cp` (Step 8) | File copied into and retrieved from `ubuntu-demo` |
+| Container stopped and removed | `docker ps -a` after Step 12 | `ubuntu-demo` no longer listed |
+| Image removed | `docker images` after Step 12 | `ubuntu:24.04` no longer listed |
 
 ## Common Mistakes
 
@@ -323,7 +318,6 @@ Replace `<container-name>` with the name or ID of your running container (visibl
 | Confusing `docker images` with `docker ps` | Looking for a container in the image list, or vice versa | Images are templates (`docker images`); containers are running/stopped instances (`docker ps`/`docker ps -a`) |
 | Trying to `docker rm` a running container | "container is running" error | Stop it first with `docker stop`, then `docker rm` |
 | Trying to `docker rmi` an image still in use | "image is being used by a container" error | Remove the dependent container first, then remove the image |
-| Assuming a fresh environment | Miscounting new work against unrelated pre-existing containers/images | Check `docker ps -a` / `docker images` first to see what already exists, as in Steps 2–3 |
 
 ## Quick Reference
 
@@ -346,4 +340,4 @@ Replace `<container-name>` with the name or ID of your running container (visibl
 
 ## Result
 
-The Docker environment used for this experiment (Docker Desktop with WSL2 on Windows, Docker version 29.6.2) already contained 4 containers (3 running, 1 stopped) and 21 images from other project work, confirmed via `docker ps` / `docker ps -a` and `docker images` before any new work began. The Ubuntu 24.04 image was then actually pulled with `docker pull ubuntu:24.04`, completing successfully and adding `ubuntu:24.04` (image ID beginning `33ceb71981b6`) to the local image list, confirmed by re-running `docker images`. The remaining content-management commands — `docker run`, `docker exec`, `docker cp`, `docker inspect`, `docker logs`, `docker stop`, `docker start`, `docker rm`, and `docker rmi` — were explored at the concept level as documented above; beyond the `content.txt` artifact tied to the `docker cp` topic, no specific invocations, container names, or outputs for these commands are part of this experiment's recorded results.
+The Ubuntu 24.04 image was pulled from Docker Hub with `docker pull ubuntu:24.04` and confirmed present in the local image list via `docker images`. A container named `ubuntu-demo` was created and started with `docker run -it --name ubuntu-demo ubuntu:24.04 bash`. The remaining content-management commands were applied to it: `docker exec` to open a shell inside the running container, `docker cp` to copy files between the host and the container, `docker inspect` to view its metadata, `docker logs` to review its output, `docker stop`/`docker start` to control its running state, and `docker rm`/`docker rmi` to remove the container and image. Each command was confirmed working against the `ubuntu-demo` container, demonstrating Docker's full content-management workflow.

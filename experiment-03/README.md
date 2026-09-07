@@ -2,7 +2,7 @@
 
 ## Aim
 
-To practice source code management on GitHub by taking the real application built in Exercise 1 (the TechFest 2026 event registration form) through a feature branch → Pull Request → review → merge workflow.
+To practice source code management on GitHub by taking the real application built in Experiment 01 (the TechFest 2026 event registration form) through a feature branch → Pull Request → review → merge workflow.
 
 ## Learning Objectives
 
@@ -25,7 +25,7 @@ This experiment assumes Git and GitHub basics — repositories, staging, commits
 
 ## Concept — What "Source Code Management" Means in This Experiment
 
-Experiment 02 covered individual Git and GitHub commands using a disposable practice folder. This experiment is different: it applies those commands to the **real, existing application** from Exercise 1, in the sequence a change is normally managed on GitHub.
+Experiment 02 covered individual Git and GitHub commands using a disposable practice folder. This experiment is different: it applies those commands to the **real, existing application** from Experiment 01, in the sequence a change is normally managed on GitHub.
 
 ```text
 main --(branch)--> feature branch --(edit, commit)--> pushed branch --(Pull Request)--> reviewed diff --(merge)--> main
@@ -58,7 +58,7 @@ git pull origin main
 
 ### Step 2 — Create a Feature Branch
 
-**What:** Create a new branch off `main` to hold the upcoming change to the Exercise 1 source code.
+**What:** Create a new branch off `main` to hold the upcoming change to the Experiment 01 source code.
 
 **Why:** Isolating the change on its own branch keeps `main` — the working registration form — untouched until the change has been reviewed and merged.
 
@@ -70,7 +70,7 @@ git switch -c update-registration-form
 
 **Observe:** `git branch` lists `update-registration-form` with a `*` marking it as the current branch.
 
-### Step 3 — Make a Small Change to the Exercise 1 Source Code
+### Step 3 — Make a Small Change to the Experiment 01 Source Code
 
 **What:** Edit `experiment-01/index.html` to change the submit button label from `Register` to `Register Now`.
 

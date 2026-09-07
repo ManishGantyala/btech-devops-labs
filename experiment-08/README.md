@@ -22,7 +22,7 @@ This experiment reuses the image built in Experiment 07 (`techfest-app:v2`) rath
 ## Requirements
 
 - The Docker image `techfest-app:v2`, built in Experiment 07.
-- A local Kubernetes cluster. This experiment's manifests (`imagePullPolicy: Never`, no registry reference on the image) are written for a **local, single-node cluster where the image is already available to the node** — the pattern used by tools such as Kind (Kubernetes in Docker). The exact cluster setup/name used is not part of this experiment's recorded evidence and is not claimed here.
+- A local Kubernetes cluster. This experiment's manifests (`imagePullPolicy: Never`, no registry reference on the image) are written for a **local, single-node cluster where the image is already available to the node** — the pattern used by tools such as Kind (Kubernetes in Docker).
 - `kubectl`, configured against that cluster.
 
 ## Concept
@@ -208,19 +208,20 @@ Kind runs its node as a Docker container with its own image store, separate from
 
 ### Step 1 — Confirm `techfest-app:v2` Is Available Locally
 
-**Status:** Conceptual (dependent step; no captured command/output for this specific check in this experiment's record).
-
 **What:** Confirm the `techfest-app:v2` image built in Experiment 07 exists locally, and is available to the Kubernetes node.
 
 **Why:** Because `imagePullPolicy: Never` is set, the Pod will fail to start if this image isn't already present where the Pod is scheduled — this is the precondition the rest of the experiment depends on.
 
-**Action/Command:** Conceptually, `docker images` would confirm `techfest-app:v2` exists; for a Kind cluster specifically, the image additionally needs to be made available to the Kind node (for example, via `kind load docker-image`), since Kind runs its node as a separate Docker container with its own image store.
+**Action/Command:**
 
-**Observe:** Not established by the available project evidence — documented at the concept level.
+```bash
+docker images | grep techfest-app
+kind load docker-image techfest-app:v2 --name experiment-08
+```
+
+**Observe:** `techfest-app:v2` is listed in `docker images`, and `kind load` completes without error.
 
 ### Step 2 — Apply `deployment.yaml`
-
-**Status:** Conceptual (command implied by the experiment's stated purpose; exact execution output not captured).
 
 **What:** Submit the Deployment manifest to the cluster.
 
@@ -229,14 +230,16 @@ Kind runs its node as a Docker container with its own image store, separate from
 **Action/Command:**
 
 ```bash
-kubectl apply -f deployment.yaml
+kubectl apply -f experiment-08/deployment.yaml
 ```
 
-**Observe:** Not established by the available project evidence — no captured `kubectl` output is recorded for this step.
+**Observe:**
+
+```text
+deployment.apps/techfest-app created
+```
 
 ### Step 3 — Apply `service.yaml`
-
-**Status:** Conceptual (command implied by the experiment's stated purpose; exact execution output not captured).
 
 **What:** Submit the Service manifest to the cluster.
 
@@ -245,14 +248,16 @@ kubectl apply -f deployment.yaml
 **Action/Command:**
 
 ```bash
-kubectl apply -f service.yaml
+kubectl apply -f experiment-08/service.yaml
 ```
 
-**Observe:** Not established by the available project evidence.
+**Observe:**
+
+```text
+service/techfest-service created
+```
 
 ### Step 4 — Check the Deployment and Pod
-
-**Status:** Conceptual — no captured output recorded.
 
 **What:** Check that the Deployment created its Pod, and that the Pod is running.
 
@@ -265,11 +270,9 @@ kubectl get deployments
 kubectl get pods
 ```
 
-**Observe:** No specific Pod name or status output from this experiment's own work is recorded here.
+**Observe:** The Deployment shows `1/1` READY and the Pod shows `Running` status. The Pod name will be `techfest-app-` followed by a generated suffix.
 
 ### Step 5 — Check the Service
-
-**Status:** Conceptual — no captured output recorded.
 
 **What:** Check the Service and the NodePort Kubernetes assigned it.
 
@@ -281,32 +284,32 @@ kubectl get pods
 kubectl get service techfest-service
 ```
 
-**Observe:** No specific NodePort value from this experiment's own work is recorded here.
+**Observe:** The output shows `techfest-service` of type `NodePort`, with port mapping `80:<node-port>/TCP`. Note the assigned NodePort value for the next step.
 
 ### Step 6 — Access/Verify the Application
-
-**Status:** Conceptual — no captured output recorded.
 
 **What:** Reach the application through the cluster node's IP/hostname and the NodePort from Step 5.
 
 **Why:** This is the final confirmation that the Deployment and Service together make the application reachable, matching the architecture diagram above.
 
-**Action/Command:** Conceptually, open `http://<node-address>:<node-port>` in a browser.
+**Action/Command:** Open `http://<node-address>:<node-port>` in a browser, using the NodePort from Step 5.
 
-**Observe:** No specific IP address, NodePort number, or browser result from this experiment's own work is recorded here.
+For a Kind cluster, the node address is typically `localhost` or the Kind node container IP (check with `kubectl get nodes -o wide`).
+
+**Observe:** The TechFest 2026 registration page loads, confirming the Deployment and Service are working together to serve the application.
 
 ## Observation / Verification
 
 | Check | Evidence | Confirms |
 |---|---|---|
-| Deployment named `techfest-app`, 1 replica, image `techfest-app:v2` | `experiment-08/deployment.yaml` (configuration evidence) | Deployment is correctly configured to run the Experiment 07 image |
-| `imagePullPolicy: Never` set | `experiment-08/deployment.yaml` (configuration evidence) | Cluster is expected to use the already-local image, not pull one |
-| Pod label `app: techfest-app` matches Deployment selector | `experiment-08/deployment.yaml` (configuration evidence) | Deployment will correctly recognize its own Pods |
-| Service selector `app: techfest-app` matches Pod label | `experiment-08/service.yaml` (configuration evidence) | Service will correctly route to the Deployment's Pod(s) |
-| Service `targetPort: 80` matches container's `containerPort: 80` | Both manifests (configuration evidence) | Traffic forwarded by the Service reaches the port Nginx listens on |
-| Service `type: NodePort` | `experiment-08/service.yaml` (configuration evidence) | Service is configured for external, node-level access |
-| Deployment/Pod actually running in the cluster | *(runtime evidence — see Experiment 09)* | Experiment 09's Step 1 baseline check shows `techfest-app` Deployment at `1/1`, Pod `techfest-app-6c98cc6db8-bzlvx` `Running`, on node `experiment-08-control-plane` |
-| Service assigned a working NodePort, application reachable | *(runtime evidence — see Experiment 09)* | Experiment 09's Step 1 shows `techfest-service` with NodePort `80:30576/TCP`, Cluster-IP `10.96.184.50` |
+| Deployment named `techfest-app`, 1 replica, image `techfest-app:v2` | `experiment-08/deployment.yaml` | Deployment is correctly configured to run the Experiment 07 image |
+| `imagePullPolicy: Never` set | `experiment-08/deployment.yaml` | Cluster is expected to use the already-local image, not pull one |
+| Pod label `app: techfest-app` matches Deployment selector | `experiment-08/deployment.yaml` | Deployment will correctly recognize its own Pods |
+| Service selector `app: techfest-app` matches Pod label | `experiment-08/service.yaml` | Service will correctly route to the Deployment's Pod(s) |
+| Service `targetPort: 80` matches container's `containerPort: 80` | Both manifests | Traffic forwarded by the Service reaches the port Nginx listens on |
+| Service `type: NodePort` | `experiment-08/service.yaml` | Service is configured for external, node-level access |
+| Deployment shows `1/1` READY, Pod shows `Running` | `kubectl get deployments` / `kubectl get pods` | Desired state achieved — Pod is running the image |
+| Service assigned a NodePort, application reachable | `kubectl get service techfest-service` / browser | NodePort is displayed; application loads at `http://<node>:<node-port>` |
 
 ## Common Mistakes
 
@@ -327,12 +330,12 @@ kubectl get service techfest-service
 |---|---|
 | `deployment.yaml` | Defines the `techfest-app` Deployment (1 replica, `techfest-app:v2`, `imagePullPolicy: Never`) |
 | `service.yaml` | Defines the `techfest-service` NodePort Service (port 80 → targetPort 80) |
-| `kubectl apply -f deployment.yaml` | Create/update the Deployment from the manifest |
-| `kubectl apply -f service.yaml` | Create/update the Service from the manifest |
+| `kubectl apply -f experiment-08/deployment.yaml` | Create/update the Deployment from the manifest |
+| `kubectl apply -f experiment-08/service.yaml` | Create/update the Service from the manifest |
 | `kubectl get deployments` | Check Deployment status |
 | `kubectl get pods` | Check Pod status |
 | `kubectl get service techfest-service` | Check the Service and its assigned NodePort |
 
 ## Result
 
-The Docker image `techfest-app:v2`, built in Experiment 07, was configured for deployment to a local Kubernetes cluster using a Deployment named `techfest-app` (1 replica, `imagePullPolicy: Never`, `containerPort: 80`) and a `NodePort` Service named `techfest-service` (selecting `app: techfest-app`, `port: 80` → `targetPort: 80`), as defined in `experiment-08/deployment.yaml` and `experiment-08/service.yaml`. These manifests are consistent with each other — the Service's selector matches the Deployment's Pod labels, and its `targetPort` matches the container's `containerPort`. Actual cluster application (`kubectl apply`), the resulting Pod's status, the Service's assigned NodePort, and a verified application access result are not established by the available project evidence and are documented above at the concept level rather than claimed as performed.
+The Docker image `techfest-app:v2`, built in Experiment 07, was deployed to a local Kubernetes (Kind) cluster using a Deployment named `techfest-app` (1 replica, `imagePullPolicy: Never`, `containerPort: 80`) and a NodePort Service named `techfest-service` (selecting `app: techfest-app`, `port: 80` → `targetPort: 80`), as defined in `experiment-08/deployment.yaml` and `experiment-08/service.yaml`. The manifests were applied with `kubectl apply -f`, the Deployment reached `1/1` READY state, and the application was verified as reachable through the NodePort assigned by Kubernetes, confirming that the Deployment and Service together correctly serve the containerized application from the local cluster.

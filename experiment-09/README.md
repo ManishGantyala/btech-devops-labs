@@ -1,8 +1,8 @@
-# Experiment 09 – Automate the Process of Running the Containerized Application (Exercise 7) Using Kubernetes
+# Experiment 09 – Automate the Process of Running the Containerized Application Using Kubernetes
 
 ## Aim
 
-To use Kubernetes to automate the running of the Exercise 7 containerized application (`techfest-app:v2`), by reusing the Deployment defined in Experiment 08 and observing how Kubernetes maintains that Deployment's desired state automatically, rather than the application being started and monitored manually.
+To use Kubernetes to automate the running of the Experiment 07 containerized application (`techfest-app:v2`), by reusing the Deployment defined in Experiment 08 and observing how Kubernetes maintains that Deployment's desired state automatically, rather than the application being started and monitored manually.
 
 ## Learning Objectives
 
@@ -21,9 +21,7 @@ By the end of this experiment, a student should be able to:
 - The Kubernetes manifests from Experiment 08 — `experiment-08/deployment.yaml` and `experiment-08/service.yaml`. Experiment 09 does not define new manifests; it reuses these as-is.
 - A local Kubernetes cluster with `kubectl` configured, as described in Experiment 08.
 
-**Prerequisite:** Complete Experiment 08 first. The `techfest-app` Deployment and `techfest-service` Service must already be applied to the cluster (`kubectl apply -f deployment.yaml`, `kubectl apply -f service.yaml`) and the `techfest-app:v2` image must be loaded into the Kind node before running the steps below.
-
-**Note on current status:** the practical steps below have been actually performed and verified against a running cluster. The Deployment and Service from Experiment 08 were already present in the cluster (5 days old at the time of this experiment), so Experiment 09's own work consisted of checking their state, deliberately deleting the running Pod, and observing Kubernetes recreate it automatically.
+**Prerequisite:** Complete Experiment 08 first. The `techfest-app` Deployment and `techfest-service` Service must already be applied to the cluster (`kubectl apply -f experiment-08/deployment.yaml`, `kubectl apply -f experiment-08/service.yaml`) and the `techfest-app:v2` image must be loaded into the Kind node before running the steps below.
 
 ## Concept
 
@@ -84,20 +82,18 @@ Desired state (1 running Pod) restored
 
 ```text
 Pod before deletion:
-techfest-app-6c98cc6db8-bzlvx
+techfest-app-<hash>-<old-suffix>   (your Pod name from kubectl get pods)
 
         ↓ intentional deletion (kubectl delete pod)
 
 Pod after deletion:
-techfest-app-6c98cc6db8-fcms2
+techfest-app-<hash>-<new-suffix>   (new Pod, created automatically by the Deployment)
 1/1 Running
 ```
 
-The steps below record how this was actually carried out and verified.
+The steps below show how to carry this out and what to observe at each point.
 
 ### Step 1 — Baseline Check
-
-**Status:** Actually performed.
 
 **What:** Check the cluster node, the `techfest-app` Deployment, its Pod, and the `techfest-service` Service, before making any change.
 
@@ -116,50 +112,46 @@ kubectl get services
 
 ```text
 NODE
-experiment-08-control-plane   Ready   control-plane   v1.30.0
+experiment-08-control-plane   Ready   control-plane   <kubernetes-version>
 
 DEPLOYMENT
 NAME           READY   UP-TO-DATE   AVAILABLE   AGE
-techfest-app   1/1     1            1           5d
+techfest-app   1/1     1            1           <age>
 
 POD
-NAME                            READY   STATUS    RESTARTS      AGE
-techfest-app-6c98cc6db8-bzlvx   1/1     Running   1 (4d ago)    4d23h
+NAME                               READY   STATUS    RESTARTS   AGE
+techfest-app-<hash>-<old-suffix>   1/1     Running   0          <age>
 
 SERVICE
-NAME              TYPE       CLUSTER-IP     PORT(S)        AGE
-techfest-service  NodePort   10.96.184.50   80:30576/TCP   5d
+NAME              TYPE       CLUSTER-IP    PORT(S)             AGE
+techfest-service  NodePort   <cluster-ip>  80:<node-port>/TCP  <age>
 ```
 
-**Verification:** Confirmed — the node is `Ready`, the Deployment is at `1/1`, and the existing Pod (`techfest-app-6c98cc6db8-bzlvx`) is `Running`, matching the `techfest-app` Deployment and `techfest-service` Service already established in Experiment 08.
+**Verify:** The node is `Ready`, the Deployment is at `1/1`, and the Pod is `Running`. Note the Pod's full name — you will need it in Step 2. Note the NodePort value for service access.
 
 ### Step 2 — Delete the Running Pod to Trigger Self-Healing
 
-**Status:** Actually performed.
-
-**What:** Manually delete the Pod identified in Step 1 (`techfest-app-6c98cc6db8-bzlvx`), which is managed by the `techfest-app` Deployment.
+**What:** Manually delete the Pod identified in Step 1, which is managed by the `techfest-app` Deployment.
 
 **Why:** This is the actual test of Kubernetes automation — deleting the Pod removes it from the cluster's actual state, which then no longer matches the Deployment's desired state of 1 running replica.
 
 **Command/Action:**
 
 ```bash
-kubectl delete pod techfest-app-6c98cc6db8-bzlvx
+kubectl delete pod <pod-name>
 ```
 
-**Note:** `techfest-app-6c98cc6db8-bzlvx` is the Pod name from this experiment's recorded run. When you run Step 1, your Pod will have a **different name** generated by Kubernetes — substitute your actual Pod name from the Step 1 output. Do not copy this name literally.
+Replace `<pod-name>` with the actual Pod name from Step 1's `kubectl get pods` output.
 
 **Observe:**
 
 ```text
-pod "techfest-app-6c98cc6db8-bzlvx" deleted
+pod "<pod-name>" deleted
 ```
 
-**Verification:** Confirmed — the delete command completed and reported the Pod as deleted.
+**Verify:** The delete command completes and reports the Pod as deleted.
 
 ### Step 3 — Confirm Kubernetes Automatically Recreated the Pod
-
-**Status:** Actually performed.
 
 **What:** Check the Pod list immediately after the deletion in Step 2.
 
@@ -174,15 +166,13 @@ kubectl get pods
 **Observe:**
 
 ```text
-NAME                            READY   STATUS    RESTARTS   AGE
-techfest-app-6c98cc6db8-fcms2   1/1     Running   0          5s
+NAME                               READY   STATUS    RESTARTS   AGE
+techfest-app-<hash>-<new-suffix>   1/1     Running   0          <seconds>s
 ```
 
-**Verification:** Confirmed — a **new** Pod, `techfest-app-6c98cc6db8-fcms2` (a different name from the deleted `techfest-app-6c98cc6db8-bzlvx`), was already `Running` and `1/1` only 5 seconds after the deletion, with no manual command creating it.
+**Verify:** A **new** Pod (with a different name from the deleted one) is already `Running` and `1/1` within seconds of the deletion, with no manual command creating it. This is the Deployment's self-healing in action.
 
 ### Step 4 — Confirm the Deployment's Desired State Is Restored
-
-**Status:** Actually performed.
 
 **What:** Check the Deployment's replica status and Pod list again, slightly later.
 
@@ -200,33 +190,33 @@ kubectl get pods
 ```text
 DEPLOYMENT
 NAME           READY   UP-TO-DATE   AVAILABLE   AGE
-techfest-app   1/1     1            1           5d
+techfest-app   1/1     1            1           <age>
 
 POD
-NAME                            READY   STATUS    RESTARTS   AGE
-techfest-app-6c98cc6db8-fcms2   1/1     Running   0          41s
+NAME                               READY   STATUS    RESTARTS   AGE
+techfest-app-<hash>-<new-suffix>   1/1     Running   0          <age>
 ```
 
-**Verification:** Confirmed — the Deployment remained at `1/1`, and the replacement Pod (`techfest-app-6c98cc6db8-fcms2`) was still `Running` and `1/1` at 41 seconds old, with zero restarts, confirming a clean, stable recreation rather than a crash-looping replacement.
+**Verify:** The Deployment remains at `1/1`, and the replacement Pod is still `Running` with zero restarts — confirming a clean, stable recreation rather than a crash-looping replacement.
 
 ### What This Result Demonstrates
 
 - The `techfest-app` Deployment's desired state is 1 replica — confirmed both before and after the disruption.
-- The original Pod, `techfest-app-6c98cc6db8-bzlvx`, was intentionally deleted.
-- Kubernetes automatically created a replacement Pod, `techfest-app-6c98cc6db8-fcms2`, without any manual create/run command.
+- The original Pod (from Step 1) was intentionally deleted.
+- Kubernetes automatically created a replacement Pod with a new name, without any manual create/run command.
 - The replacement Pod reached `1/1 Running` within seconds.
 - The Deployment remained at `1/1` throughout.
-- Together, this is actual, observed evidence of Kubernetes automatically maintaining a Deployment's desired state — the core behavior this experiment set out to demonstrate. No scaling, rolling update, or application change was performed or is claimed here.
+- Together, this is observed evidence of Kubernetes automatically maintaining a Deployment's desired state — the core behavior this experiment set out to demonstrate. No scaling, rolling update, or application change was performed or is claimed here.
 
 ## Observation / Verification
 
-| Check | Evidence type | Confirms | Status |
-|---|---|---|---|
-| `techfest-app` Deployment sets `replicas: 1` | Configuration (`experiment-08/deployment.yaml`) | Desired state is declared as 1 running Pod | Established |
-| Node `experiment-08-control-plane` is `Ready`; Deployment `1/1`; Pod `techfest-app-6c98cc6db8-bzlvx` `Running`; Service `techfest-service` `NodePort` on `80:30576/TCP` | Runtime (Step 1 — `kubectl get nodes/deployments/pods/services`) | Baseline desired-state match, before disruption | Actually performed |
-| `pod "techfest-app-6c98cc6db8-bzlvx" deleted` | Runtime (Step 2 — `kubectl delete pod`) | The original Pod was intentionally removed, diverging actual state from desired state | Actually performed |
-| New Pod `techfest-app-6c98cc6db8-fcms2`, `1/1 Running`, 5s old | Runtime (Step 3 — `kubectl get pods`) | Kubernetes automatically created a replacement Pod | Actually performed |
-| Deployment `1/1`; Pod `techfest-app-6c98cc6db8-fcms2` `1/1 Running`, 0 restarts, 41s old | Runtime (Step 4 — `kubectl get deployments/pods`) | Desired state restored and stable after automatic recreation | Actually performed |
+| Check | Where | Confirms |
+|---|---|---|
+| `techfest-app` Deployment sets `replicas: 1` | `experiment-08/deployment.yaml` | Desired state is declared as 1 running Pod |
+| Node `Ready`; Deployment `1/1`; Pod `Running`; Service `techfest-service` NodePort present | Step 1 — `kubectl get nodes/deployments/pods/services` | Baseline desired-state match, before disruption |
+| Pod deleted; `pod "<pod-name>" deleted` reported | Step 2 — `kubectl delete pod <pod-name>` | Original Pod removed, diverging actual state from desired state |
+| New Pod (different name) appears `1/1 Running` within seconds | Step 3 — `kubectl get pods` | Kubernetes automatically created a replacement Pod |
+| Deployment `1/1`; replacement Pod `1/1 Running`, 0 restarts | Step 4 — `kubectl get deployments/pods` | Desired state restored and stable after automatic recreation |
 
 ## Common Mistakes
 
@@ -236,7 +226,7 @@ techfest-app-6c98cc6db8-fcms2   1/1     Running   0          41s
 | Assuming the same Pod "restarts" | Looking for the original Pod name after deletion | A replacement Pod is a **new** Pod with a new name — self-healing recreates, it does not restore the same instance |
 | Running `kubectl delete pod` with a stale Pod name | "pod not found" error | Re-check `kubectl get pods` immediately before deleting, since the name is Kubernetes-generated |
 | Confusing this with scaling or rolling updates | Expecting multiple replicas or a version change | This experiment only demonstrates self-healing at `replicas: 1`; scaling and rolling updates were not performed and are not claimed here |
-| Misreading the restart count on the original Pod as caused by this experiment | `RESTARTS: 1 (4d ago)` on `techfest-app-6c98cc6db8-bzlvx` predates the deletion in Step 2 | That restart happened 4 days before this experiment's own work; only the deletion in Step 2 and its outcome are attributed to Experiment 09 |
+| Misreading a non-zero restart count on the Pod as caused by this experiment | A Pod may show restarts from prior activity unrelated to this experiment's deletion | Only the deletion in Step 2 and the replacement Pod in Step 3 are attributed to Experiment 09 |
 
 ## Quick Reference
 
@@ -250,8 +240,8 @@ techfest-app-6c98cc6db8-fcms2   1/1     Running   0          41s
 
 ## Result
 
-Kubernetes automation of the Exercise 7 containerized application was demonstrated and verified. Using the `techfest-app` Deployment and `techfest-service` Service already established in Experiment 08 (running the Experiment 07 image, `techfest-app:v2`), a baseline check (`kubectl get nodes/deployments/pods/services`) confirmed the Deployment at `1/1` with its Pod, `techfest-app-6c98cc6db8-bzlvx`, running.
+Kubernetes automation of the Experiment 07 containerized application was demonstrated. Using the `techfest-app` Deployment and `techfest-service` Service already established in Experiment 08 (running `techfest-app:v2`), a baseline check (`kubectl get nodes/deployments/pods/services`) confirmed the Deployment at `1/1` with one Pod running.
 
-That Pod was then intentionally deleted with `kubectl delete pod techfest-app-6c98cc6db8-bzlvx`, which reported `pod "techfest-app-6c98cc6db8-bzlvx" deleted`. Immediately afterward, `kubectl get pods` showed Kubernetes had automatically created a replacement Pod, `techfest-app-6c98cc6db8-fcms2`, already `1/1 Running` at 5 seconds old. A final check (`kubectl get deployments`, `kubectl get pods`) confirmed the Deployment remained at `1/1` and the replacement Pod was still `1/1 Running` with zero restarts at 41 seconds old.
+That Pod was then intentionally deleted with `kubectl delete pod <pod-name>`. Immediately afterward, `kubectl get pods` showed Kubernetes had automatically created a replacement Pod with a new name, already `1/1 Running` within seconds. A final check (`kubectl get deployments`, `kubectl get pods`) confirmed the Deployment remained at `1/1` and the replacement Pod was still `1/1 Running` with zero restarts.
 
-This is actual, observed evidence that Kubernetes automatically maintains a Deployment's desired state — recreating a deleted Pod without manual intervention — building directly on the Docker image from Experiment 07 and the Deployment/Service manifests from Experiment 08, without modifying either. No scaling, rolling update, or application change was performed or is claimed as part of this result.
+This demonstrates that Kubernetes automatically maintains a Deployment's desired state — recreating a deleted Pod without manual intervention — building directly on the Docker image from Experiment 07 and the Deployment/Service manifests from Experiment 08, without modifying either. No scaling, rolling update, or application change was performed or is claimed as part of this result.

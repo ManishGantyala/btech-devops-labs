@@ -1,6 +1,6 @@
 # Experiment 12 – Develop Test Cases for the Containerized Application Using Selenium
 
-## Objective
+## Aim
 
 To develop and execute Selenium test cases against the containerized TechFest 2026 registration application (deployed in Experiment 07/08), covering valid registration, input filtering behavior, and required-field validation.
 
@@ -223,6 +223,21 @@ All Selenium test cases passed successfully.
 
 This output confirms all four test cases executed successfully against the running `techfest-container-v2` container: a valid registration produced the expected success message, the name and phone fields correctly filtered invalid characters, and submitting with empty required fields correctly left the message blank — completing the flow described in [Complete Testing Flow](#complete-testing-flow) above.
 
-## Conclusion
+## Quick Reference
+
+| Action | Command / Detail |
+|---|---|
+| Start container | `docker run -d --name techfest-container-v2 -p 8081:80 techfest-app:v2` |
+| Check container is running | `docker ps` |
+| Confirm application reachable | `curl -I http://localhost:8081` |
+| Activate Experiment 10 venv | `source ../experiment-10/.venv/bin/activate` |
+| Start Chromium with debugging | `chromium-browser --remote-debugging-port=9222 &` |
+| Run all test cases | `python test_techfest_cases.py` |
+| TC01 – validates | Valid registration returns `"Registration successful!"` |
+| TC02 – validates | Name input strips non-letter/non-space characters |
+| TC03 – validates | Phone input strips non-digit characters |
+| TC04 – validates | Empty required fields leave the message blank |
+
+## Result
 
 Selenium 4.47.0, reused from the Experiment 10 virtual environment, was used via Selenium WebDriver and ChromeDriver to develop and execute four test cases against the containerized TechFest registration application (`techfest-container-v2`, image `techfest-app:v2`) at `http://localhost:8081`, connected to a running Chromium instance (151.0.7922.108) on WSL/Linux via its remote debugging address (`127.0.0.1:9222`). All four test cases — valid registration, name input filtering, phone input filtering, and required-field validation — executed successfully, ending with `All Selenium test cases passed successfully.`
