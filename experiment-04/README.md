@@ -28,7 +28,7 @@ This experiment ends the moment the Jenkins dashboard is reached with an admin a
 
 A few facts about Jenkins shape every step below:
 
-- **Jenkins is a Java application.** It runs inside a Java process, so a compatible Java Development Kit (JDK) must exist on the machine before Jenkins can even start.
+- **Jenkins is a Java application.** It runs inside a Java process, so a compatible Java runtime (JRE) must exist on the machine before Jenkins can even start.
 - **Jenkins is operated through a web interface**, not the terminal. Once installed, almost everything — including finishing the install itself — happens in a browser, by default on port `8080`.
 - **Jenkins runs as a background service**, managed like any other Linux service (`systemctl`), so it keeps running independently of any single terminal session.
 - **The first time Jenkins starts, it locks itself** and writes a one-time random password to a local file. This is a security measure — it proves whoever is completing the setup has file access on the machine Jenkins is running on, not just network access to port 8080.
@@ -48,9 +48,9 @@ Java installed --> Jenkins installed --> Jenkins service running --> Unlock Jenk
 
 ### Step 1 — Check/Install the Java Prerequisite
 
-**What:** Confirm a Jenkins-compatible JDK is installed, or install one.
+**What:** Confirm a Jenkins-compatible Java runtime is installed, or install one.
 
-**Why:** Jenkins is a Java application and will refuse to run without a supported JDK already present on the machine.
+**Why:** Jenkins is a Java application and will refuse to run without a supported Java runtime already present on the machine.
 
 **Command:**
 
@@ -58,7 +58,7 @@ Java installed --> Jenkins installed --> Jenkins service running --> Unlock Jenk
 java -version
 ```
 
-If Java is missing or the version is unsupported, install a supported LTS JDK (Jenkins currently supports Java 17 and Java 21):
+If Java is missing or the version is unsupported, install a supported Java runtime (Jenkins currently supports Java 17 and Java 21):
 
 ```bash
 sudo apt update
@@ -145,6 +145,8 @@ sudo systemctl status jenkins
 http://localhost:8080
 ```
 
+**Note:** Jenkins may take 30–60 seconds after starting to fully initialise. If the browser does not respond immediately or shows "connection refused", wait briefly and reload — this does not indicate a failed installation.
+
 **Observe:** An **"Unlock Jenkins"** page loads, asking for an administrator password.
 
 ### Step 7 — Retrieve the Initial Admin Password
@@ -207,7 +209,7 @@ sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 
 | Check | Where | Confirms |
 |---|---|---|
-| `java -version` | Terminal | A Jenkins-supported JDK is installed |
+| `java -version` | Terminal | A Jenkins-supported Java runtime is installed |
 | `systemctl status jenkins` | Terminal | Jenkins service is `active (running)` |
 | `http://localhost:8080` loads | Browser | Jenkins web server is reachable |
 | Initial admin password file exists and is accepted | Terminal + Browser | Setup wizard can be unlocked |
@@ -220,7 +222,7 @@ sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 
 | Mistake | Symptom | Fix |
 |---|---|---|
-| Skipping or mismatching the Java version | Jenkins service fails to start | Install a supported LTS JDK (Step 1) before installing Jenkins |
+| Skipping or mismatching the Java version | Jenkins service fails to start | Install a supported Java runtime (Step 1) before installing Jenkins |
 | Forgetting to run `apt update` after adding the repository | `apt install jenkins` reports "package not found" | Run `sudo apt update` after adding the Jenkins repository |
 | Checking the browser before checking service status | Browser shows "connection refused" with no explanation | Run `systemctl status jenkins` first; only open the browser once it is `active (running)` |
 | Looking for the password in the wrong location | "No such file or directory" when reading the password | Use the exact path `/var/lib/jenkins/secrets/initialAdminPassword`, with `sudo` |
