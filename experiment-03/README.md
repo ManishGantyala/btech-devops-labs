@@ -18,7 +18,7 @@ This experiment assumes Git and GitHub basics — repositories, staging, commits
 
 ## Requirements
 
-- The Experiment 01 source code (`experiment-01/index.html`, `style.css`, `script.js`), already tracked in this repository and already pushed to GitHub.
+- The Experiment 01 Flask application (`experiment-01/app.py`, `requirements.txt`, `templates/index.html`, `static/style.css`, `static/script.js`), already tracked in this repository and already pushed to GitHub.
 - Git installed, and Git configured with a user name and email (Experiment 02, Section 2).
 - A GitHub account with push access to this repository.
 - A terminal or command prompt.
@@ -72,11 +72,11 @@ git switch -c update-registration-form
 
 ### Step 3 — Make a Small Change to the Experiment 01 Source Code
 
-**What:** Edit `experiment-01/index.html` to change the submit button label from `Register` to `Register Now`.
+**What:** Edit `experiment-01/templates/index.html` to change the submit button label from `Register` to `Register Now`.
 
 **Why:** The experiment is about managing a real change through GitHub, not about the change's complexity — a small, single-purpose edit is easiest to review and merge cleanly.
 
-**Action:** Open `experiment-01/index.html` and find the submit button line:
+**Action:** Open `experiment-01/templates/index.html` and find the submit button line:
 
 ```html
 <button type="submit">Register</button>
@@ -97,7 +97,7 @@ git status
 git diff
 ```
 
-`git status` lists `experiment-01/index.html` as modified. `git diff` shows the single changed line — the button text — and nothing else.
+`git status` lists `experiment-01/templates/index.html` as modified. `git diff` shows the single changed line — the button text — and nothing else.
 
 ### Step 4 — Stage and Commit the Change
 
@@ -108,7 +108,7 @@ git diff
 **Command:**
 
 ```bash
-git add experiment-01/index.html
+git add experiment-01/templates/index.html
 git commit -m "Update submit button label to Register Now"
 ```
 
