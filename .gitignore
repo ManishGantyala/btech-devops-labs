@@ -1,1 +1,9 @@
 .vscode/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# SQLite database
+*.db
