@@ -206,7 +206,7 @@ docker run -it --name ubuntu-demo ubuntu:24.04 bash
 
 This creates a container named `ubuntu-demo` and drops you into an interactive bash shell inside it. Type `exit` to leave the container and return to the host shell.
 
-**Observe:** `docker ps` now shows `ubuntu-demo` listed as a running container.
+**Observe:** After typing `exit`, bash — the container's main process — exits, which causes the container to stop. `docker ps` no longer lists `ubuntu-demo`; `docker ps -a` shows it in the Exited state.
 
 ### Step 7 — `docker exec`
 
@@ -228,6 +228,8 @@ docker exec -it ubuntu-demo bash
 **What:** `docker cp` copies files or directories between the host machine and a container's filesystem, in either direction.
 
 **Why:** This is the main mechanism for moving content in or out of a container without going through the container's own running processes.
+
+From the `experiment-06/` directory (where `content.txt` is located):
 
 ```bash
 # Copy content.txt from the host into the running container
@@ -255,7 +257,7 @@ docker inspect ubuntu-demo
 docker inspect ubuntu:24.04
 ```
 
-**Observe:** A JSON document is printed for each target. Read through the fields to understand the configuration details Kubernetes and orchestration tools use.
+**Observe:** A JSON document is printed for each target, showing detailed configuration and metadata — network settings, filesystem layers, environment variables, and more.
 
 ### Step 10 — `docker logs`
 

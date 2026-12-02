@@ -21,7 +21,7 @@ This experiment assumes Jenkins is already installed, running, and reachable at 
 
 - A running Jenkins instance (Experiment 04), running locally inside WSL2.
 - This project's GitHub repository, with a GitHub Personal Access Token (PAT) for Jenkins to authenticate against it.
-- Nginx installed on the Jenkins host, used to serve the deployed application.
+- Nginx installed on the Jenkins host, providing the deployment target directory for the pipeline.
 - Write access to the deployment target directory, `/var/www/jenkins-demo`.
 - For Part B only: ngrok, used to expose the local Jenkins instance to the internet for GitHub webhook delivery.
 
@@ -35,7 +35,7 @@ Checkout --> Validate --> Deploy --> Verify
 
 - **Checkout** — pulls the latest source from the GitHub repository.
 - **Validate** — checks the pulled source before it is used further.
-- **Deploy** — publishes the application to `/var/www/jenkins-demo`, served by Nginx.
+- **Deploy** — copies the application files to `/var/www/jenkins-demo` to demonstrate the deployment stage of the CI/CD pipeline.
 - **Verify** — confirms the deployment succeeded.
 
 Separately from *what* the pipeline does is *what starts it* — its **trigger**. This experiment is carried out in two parts. Complete Part A (manual pipeline) in full before starting Part B (automatic trigger) — Part B builds on and extends Part A.
@@ -112,7 +112,7 @@ Complete all six steps before moving to Part B.
 
 **Why:** Each stage represents one part of the CI/CD flow — Checkout retrieves the source, Validate checks it, Deploy publishes it, and Verify confirms the deployment.
 
-**Action:** The **Deploy** stage was configured to publish the application to `/var/www/jenkins-demo`, from where Nginx serves it.
+**Action:** The **Deploy** stage was configured to copy the application files to `/var/www/jenkins-demo` to demonstrate the deployment stage of the CI/CD pipeline.
 
 **Observe:** The pipeline's stage view lists all four stages in order: Checkout → Validate → Deploy → Verify.
 
@@ -134,7 +134,7 @@ Complete all six steps before moving to Part B.
 
 **Why:** This closes the loop for Part A — the pipeline stages must be confirmed working before Part B's automatic trigger is layered on top.
 
-**Action:** Open the build's console output, and confirm the deployed files are present at `/var/www/jenkins-demo` and served by Nginx.
+**Action:** Open the build's console output, and confirm the deployed files are present at `/var/www/jenkins-demo`.
 
 **Observe:** The console output shows all four stages completing, ending in:
 
@@ -250,7 +250,7 @@ Finished: SUCCESS
 | PAT credential listed in Jenkins | Manage Jenkins → Credentials | Jenkins can authenticate to GitHub |
 | Pipeline stage view shows Checkout, Validate, Deploy, Verify | Pipeline job page | Stages are configured as intended |
 | Manual build (Part A) console output ends `Finished: SUCCESS` | Console Output | The core pipeline works correctly, independent of trigger |
-| Deployed files present at `/var/www/jenkins-demo`, served via Nginx | Jenkins host | Deploy stage actually published the application |
+| Application files present at `/var/www/jenkins-demo` | Jenkins host | Deploy stage successfully copied the files |
 | ngrok shows an active public forwarding URL | ngrok terminal | The local Jenkins instance is reachable from the internet |
 | Webhook listed under GitHub repository Webhooks settings | GitHub → Settings → Webhooks | GitHub is configured to notify Jenkins on push |
 | New build appears in Jenkins without clicking Build Now | Jenkins build history | The webhook actually triggered a build |
@@ -276,7 +276,7 @@ Finished: SUCCESS
 | New Item → Pipeline | Create the Jenkins pipeline job |
 | Pipeline stages: Checkout, Validate, Deploy, Verify | Define the CI/CD flow |
 | **Build Now** | Manually trigger the pipeline (Part A) |
-| Deploy target: `/var/www/jenkins-demo`, served by Nginx | Where the application is deployed |
+| Deploy target: `/var/www/jenkins-demo` | Where the pipeline copies the application files |
 | ngrok → local Jenkins port | Expose local WSL2 Jenkins publicly (Part B only) |
 | GitHub → Settings → Webhooks | Notify Jenkins of pushes to `main` |
 | Jenkins pipeline job → GitHub push trigger option | Let Jenkins act on the incoming webhook |
@@ -286,4 +286,4 @@ Finished: SUCCESS
 
 ## Result
 
-CI/CD was demonstrated successfully using a Jenkins Pipeline connected to a GitHub repository. In Part A, the pipeline — Checkout, Validate, Deploy, Verify — was configured and run manually via **Build Now**, deploying the application to `/var/www/jenkins-demo` behind Nginx, with the console output ending in `Finished: SUCCESS`. In Part B, automatic triggering on a push to `main` was subsequently added and verified using a GitHub webhook tunneled through ngrok (required because Jenkins runs locally inside WSL2); the resulting build's console output began with `Started by GitHub push by <your-GitHub-username>` and again ended in `Finished: SUCCESS`, confirming the automatic trigger produced a fully successful pipeline run.
+CI/CD was demonstrated successfully using a Jenkins Pipeline connected to a GitHub repository. In Part A, the pipeline — Checkout, Validate, Deploy, Verify — was configured and run manually via **Build Now**, copying the application files to `/var/www/jenkins-demo`, with the console output ending in `Finished: SUCCESS`. In Part B, automatic triggering on a push to `main` was subsequently added and verified using a GitHub webhook tunneled through ngrok (required because Jenkins runs locally inside WSL2); the resulting build's console output began with `Started by GitHub push by <your-GitHub-username>` and again ended in `Finished: SUCCESS`, confirming the automatic trigger produced a fully successful pipeline run.

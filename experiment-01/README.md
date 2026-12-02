@@ -2,60 +2,75 @@
 
 ## 1. Aim
 
-To write code for a simple user registration form for an event.
+To develop a simple user registration form for an event, evolved from a client-side HTML/CSS/JavaScript implementation into a Flask-backed web application with SQLite for persistent storage.
 
 ## 2. Objective
 
 - Create a simple user registration form for an event.
 - Design the registration form using HTML and CSS.
 - Provide input fields for user registration details.
-- Use JavaScript for client-side input handling.
-- Display a registration success message after form submission.
+- Use JavaScript for client-side input filtering.
+- Introduce Flask to handle form submissions on the server side.
+- Use SQLite to store registration data persistently.
+- Display a registration success message after the form is submitted and saved.
 
 ## 3. Requirements
 
-The following technologies were used:
-
-- HTML
-- CSS
-- JavaScript
+| Technology | Role |
+|---|---|
+| HTML | Structure of the registration form |
+| CSS | Visual styling of the page |
+| JavaScript | Client-side input filtering (name and phone fields) |
+| Python / Flask | Backend web server; receives form data and responds |
+| SQLite | File-based database for persistent registration storage |
 
 ## 4. Concept
 
-### What Are HTML, CSS, and JavaScript?
+### Original Implementation
 
-A web page is built from three technologies, each handling a different concern:
+The experiment began as a client-side application: HTML defined the form, CSS styled it, and JavaScript handled input filtering and showed a success message in the browser. No data was sent to a server or saved anywhere.
 
 | Technology | File | Role |
 |---|---|---|
-| HTML | `index.html` | Defines the **structure** — the elements on the page: headings, labels, input fields, buttons |
-| CSS | `style.css` | Defines the **appearance** — colours, font sizes, spacing, borders, layout |
-| JavaScript | `script.js` | Defines the **behaviour** — what the page does when a user types or clicks: filtering input, displaying messages |
+| HTML | `templates/index.html` | Form structure |
+| CSS | `static/style.css` | Page appearance |
+| JavaScript | `static/script.js` | Input filtering (name and phone fields) |
 
-The browser loads all three files together. `index.html` connects to the other two using standard HTML tags:
+### Current Evolution
 
-```html
-<link rel="stylesheet" href="style.css">   <!-- loads the CSS -->
-<script src="script.js"></script>           <!-- loads the JavaScript -->
+The form now submits to a Flask backend, which saves each registration to a SQLite database and returns a success message.
+
+```
+HTML/CSS/JavaScript (browser)
+        ↓
+Flask backend (Python server)
+        ↓
+SQLite storage (registrations.db)
 ```
 
-### Why a Web Form?
+**What changed from the original:**
 
-Collecting event registrations on paper or by email is error-prone: entries arrive in different formats, required fields get skipped, and the data is hard to process consistently. A web form enforces structure — every submission provides the same fields in the same order. The browser's built-in input types (`email`, `tel`, `required`) catch formatting mistakes immediately. JavaScript adds a second layer by filtering invalid characters from the name and phone fields as the user types, before the form is ever submitted.
-
-### What "Client-Side" Means
-
-This application is **client-side only**: all logic runs inside the visitor's browser. There is no server and no database. When the form is submitted, `script.js` calls `event.preventDefault()`, which stops the browser's default form-submission behaviour (which would normally send data to a server) and instead shows the success message locally. Because nothing is transmitted over a network, the form works by opening `index.html` directly as a local file — no installation or running server is required.
+- The form `action` changed to `POST /register` — it now sends data to Flask
+- Flask receives the data, writes it to SQLite, and redirects back to the form
+- A Flash message from Flask displays the success confirmation
+- JavaScript still filters the name and phone fields — unchanged
 
 ## 5. Project Structure
 
 ```text
 experiment-01/
-├── index.html
-├── style.css
-├── script.js
-└── README.md
+├── app.py
+├── requirements.txt
+├── templates/
+│   └── index.html
+└── static/
+    ├── style.css
+    └── script.js
 ```
+
+Flask looks for HTML templates in `templates/` and static files (CSS, JS) in `static/`.
+
+`registrations.db` is not shown above — it is created at runtime when the application initialises SQLite and is not a version-controlled source file.
 
 ## 6. Application Description
 
@@ -70,227 +85,123 @@ The registration form contains the following fields:
 - Year of Study
 - Event Selection
 
-A Register button is provided to submit the form.
-
-JavaScript is used to:
-
-- Restrict the Full Name field to alphabetic characters and spaces.
-- Restrict the Phone Number field to numeric characters.
-- Display a "Registration successful!" message when the form is submitted.
+Submitting the form sends data to Flask, which saves it to the database and displays a success message.
 
 ## 7. Implementation
 
-### 7.1 HTML Implementation
+### 7.1 Flask Application — app.py
 
-The `index.html` file defines the structure of the TechFest 2026 event registration form.
+Flask is a Python web framework. We use it here to receive the registration form data on the server, save it to the database, and send a response back to the browser.
 
-The page contains:
+**Database setup** — `init_db()` runs once when the app starts. It creates `registrations.db` and the `registrations` table if they do not already exist:
 
-- Page heading
-- Event description heading
-- Registration form
-- Full Name input
-- Email input
-- Phone Number input
-- Department selection
-- Year of Study selection
-- Event selection
-- Register button
-- Registration message
-
-### 7.2 CSS Implementation
-
-The `style.css` file is used to style the registration page.
-
-The styling includes:
-
-- Page background
-- Heading alignment
-- Registration form container
-- Form labels
-- Input fields
-- Selection fields
-- Register button
-- Button hover effect
-- Input and select focus styling
-
-### 7.3 JavaScript Implementation
-
-The `script.js` file provides client-side functionality.
-
-The Full Name field removes characters other than letters and spaces.
-
-The Phone Number field removes characters other than numbers.
-
-When the registration form is submitted, `event.preventDefault()` stops the browser from its default behaviour of navigating to a new page or sending a network request. Instead, the success message is written directly into the `#message` element on the same page:
-
-```text
-Registration successful!
+```python
+def init_db():
+    connection = sqlite3.connect("registrations.db")
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS registrations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            department TEXT NOT NULL,
+            year TEXT NOT NULL,
+            event TEXT NOT NULL
+        )
+    """)
+    connection.commit()
+    connection.close()
 ```
 
-## 8. Source Code
+**Home route** — serves the registration form when the browser opens `/`:
 
-### 8.1 index.html
+```python
+@app.route("/")
+def home():
+    return render_template("index.html")
+```
+
+**Register route** — runs when the form is submitted. Reads all six fields, inserts a row into the database, and redirects back to the form with a success message:
+
+```python
+@app.route("/register", methods=["POST"])
+def register():
+    name = request.form["name"]
+    email = request.form["email"]
+    phone = request.form["phone"]
+    department = request.form["department"]
+    year = request.form["year"]
+    event = request.form["event"]
+
+    connection = sqlite3.connect("registrations.db")
+    connection.execute(
+        "INSERT INTO registrations (name, email, phone, department, year, event) VALUES (?, ?, ?, ?, ?, ?)",
+        (name, email, phone, department, year, event)
+    )
+    connection.commit()
+    connection.close()
+
+    flash("Registration successful!")
+    return redirect(url_for("home"))
+```
+
+`flash()` stores the message for the next page load. `redirect()` sends the browser back to `/`, where the message is shown.
+
+`app.secret_key` is required because Flask uses it to cryptographically sign the session data that holds flash messages between requests.
+
+### 7.2 HTML Template — templates/index.html
+
+Two changes were made from the original form:
+
+**1. The form now submits to Flask** — `action="/register" method="POST"` sends the data to the server when Register is clicked:
 
 ```html
-<!DOCTYPE html>
-<html>
-
-<head>
-    <title>TechFest 2026 - Event Registration</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-    <h1>TechFest 2026 - Event Registration</h1>
-    <h2>Register for the upcoming events</h2>
-
-    <div class="form-container">
-
-        <form id="registrationForm">
-
-            <label for="name">Full Name:</label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                required
-            >
-
-            <label for="email">Email:</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                required
-            >
-
-            <label for="phone">Phone Number:</label>
-            <input
-                type="tel"
-                id="phone"
-                name="phone"
-                maxlength="10"
-                inputmode="numeric"
-                required
-            >
-
-            <label for="department">Department:</label>
-            <select id="department" name="department" required>
-                <option value="">Select Department</option>
-                <option value="cse">Computer Science and Engineering</option>
-                <option value="ece">Electronics and Communication Engineering</option>
-                <option value="eee">Electrical and Electronics Engineering</option>
-                <option value="mech">Mechanical Engineering</option>
-                <option value="civil">Civil Engineering</option>
-            </select>
-
-            <label for="year">Year of Study:</label>
-            <select id="year" name="year" required>
-                <option value="">Select Year</option>
-                <option value="1">First Year</option>
-                <option value="2">Second Year</option>
-                <option value="3">Third Year</option>
-                <option value="4">Fourth Year</option>
-            </select>
-
-            <label for="event">Select Event:</label>
-            <select id="event" name="event" required>
-                <option value="">Select Event</option>
-                <option value="web-development">
-                    Web Development Workshop
-                </option>
-                <option value="cloud-computing">
-                    Cloud Computing Workshop
-                </option>
-                <option value="ai-ml">
-                    AI and Machine Learning Seminar
-                </option>
-            </select>
-
-            <button type="submit">Register</button>
-
-        </form>
-
-        <p id="message"></p>
-    </div>
-
-    <script src="script.js"></script>
-</body>
-
-</html>
+<form id="registrationForm" action="/register" method="POST">
 ```
 
-### 8.2 style.css
+**2. A Jinja2 block renders the flash message below the form.** Jinja2 is Flask's built-in template language — `{{ variable }}` outputs a value, `{% logic %}` runs conditions and loops:
+
+```html
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <p class="success-message">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+```
+
+Static files are linked using Flask's `url_for` so Flask can locate them correctly regardless of where the app is running:
+
+```html
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+```
+
+All form fields, structure, and layout are unchanged from the original.
+
+### 7.3 CSS — static/style.css
+
+The styling is unchanged from the original. One class was added to display the Flask flash message:
 
 ```css
-body {
-    font-family: Arial, sans-serif;
-    background-color: #f4f4f4;
-}
-
-h1 {
+.success-message {
+    margin-top: 20px;
+    padding: 12px;
     text-align: center;
-    margin-top: 30px;
-}
-
-h2 {
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-.form-container {
-    width: 400px;
-    margin: 40px auto;
-    padding: 20px;
-    background-color: white;
-    border-radius: 8px;
-    border: 1px solid #ddd;
-}
-
-.form-container label {
-    display: block;
-    margin-bottom: 6px;
     font-weight: bold;
-}
-
-.form-container input {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 15px;
-    box-sizing: border-box;
-}
-
-.form-container select {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 15px;
-    box-sizing: border-box;
-}
-
-.form-container button {
-    width: 100%;
-    padding: 10px;
-    margin-top: 10px;
-    cursor: pointer;
-}
-
-.form-container button:hover {
-    opacity: 0.9;
-}
-
-.form-container input:focus,
-.form-container select:focus {
-    outline: 2px solid #333;
+    color: green;
+    background-color: #e8f5e9;
+    border: 1px solid green;
+    border-radius: 5px;
 }
 ```
 
-### 8.3 script.js
+### 7.4 JavaScript — static/script.js
+
+The input-filtering logic is preserved from the original experiment. It filters the name and phone fields as the user types:
 
 ```javascript
-const nameInput = document.getElementById("name");
-const phoneInput = document.getElementById("phone");
-
 nameInput.addEventListener("input", function () {
     this.value = this.value.replace(/[^A-Za-z ]/g, "");
 });
@@ -298,106 +209,165 @@ nameInput.addEventListener("input", function () {
 phoneInput.addEventListener("input", function () {
     this.value = this.value.replace(/[^0-9]/g, "");
 });
-
-const registrationForm = document.getElementById("registrationForm");
-const message = document.getElementById("message");
-
-registrationForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-
-    message.textContent = "Registration successful!";
-});
 ```
 
-## 9. Procedure
+The original `event.preventDefault()` and in-page message logic have been removed — the form now submits normally to Flask, so the browser's default submission behaviour is intentionally allowed.
+
+### 7.5 SQLite Database — registrations.db
+
+SQLite is a file-based database built into Python — no separate database server is needed. The file `registrations.db` is created in the `experiment-01/` directory when `init_db()` runs on startup. The `CREATE TABLE IF NOT EXISTS` guard makes this safe to run on every startup — if the file and table already exist, initialisation has no effect.
+
+**Table: `registrations`**
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | INTEGER | Auto-incrementing primary key |
+| `name` | TEXT | Full name of the registrant |
+| `email` | TEXT | Email address |
+| `phone` | TEXT | Phone number |
+| `department` | TEXT | Department code (e.g. `cse`, `ece`) |
+| `year` | TEXT | Year of study (e.g. `1`, `2`, `3`, `4`) |
+| `event` | TEXT | Event code (e.g. `web-development`, `ai-ml`) |
+
+## 8. Registration Workflow
+
+```
+Browser (fills form and clicks Register)
+        |
+        | HTTP POST /register
+        v
+Flask — register() in app.py
+        |
+        | INSERT INTO registrations
+        v
+SQLite — registrations.db
+        |
+        | commit
+        v
+Flask — flash("Registration successful!") → redirect to /
+        |
+        v
+Browser requests /
+        |
+        v
+Flask — renders index.html with flash message
+        |
+        v
+Browser displays "Registration successful!" in green box
+```
+
+## 9. Setup and Running the Application
 
 ### Step 1: Open the Experiment Directory
 
-The experiment files are in the `experiment-01/` directory. Three files are present: `index.html`, `style.css`, and `script.js`.
-
-### Step 2: Review the HTML File
-
-Open `index.html` in a text editor. Observe how the form structure is defined — each `<label>` paired with an `<input>` or `<select>` corresponds to one field on the registration form. The `id` attribute on each field is what JavaScript uses to locate and interact with that element.
-
-### Step 3: Review the CSS File
-
-Open `style.css` in a text editor. Observe how the `.form-container` class and its nested selectors control the appearance of the form box, labels, inputs, and button.
-
-### Step 4: Review the JavaScript File
-
-Open `script.js` in a text editor. Observe the three event listeners: one on the name input (removes non-letter characters on every keystroke), one on the phone input (removes non-digit characters on every keystroke), and one on the form's `submit` event (`event.preventDefault()` stops the browser from sending a network request; `message.textContent` sets the confirmation text).
-
-### Step 5: Observe How the Files Are Linked
-
-The HTML file connects to the CSS in the `<head>` section:
-
-```html
-<link rel="stylesheet" href="style.css">
+```bash
+cd experiment-01
 ```
 
-and to the JavaScript at the bottom of `<body>`:
+### Step 2: Create a Virtual Environment
 
-```html
-<script src="script.js"></script>
+A virtual environment keeps Flask separate from the system Python installation.
+
+```bash
+python3 -m venv .venv
 ```
 
-Placing the `<script>` tag at the bottom of `<body>` ensures all HTML elements exist before JavaScript tries to find them by their `id`.
+### Step 3: Activate the Virtual Environment
+
+```bash
+source .venv/bin/activate
+```
+
+The prompt changes to show `(.venv)` when active.
+
+### Step 4: Install Dependencies
+
+`requirements.txt` lists the Python packages required by this experiment.
+
+```bash
+pip install -r requirements.txt
+```
+
+Observe: `Successfully installed Flask-3.1.3 ...` appears in the output.
+
+### Step 5: Run the Application
+
+`python app.py` is used here rather than `flask run` because `init_db()` is called inside the `if __name__ == "__main__"` block — running the file directly ensures the database is initialised before the server starts.
+
+```bash
+python app.py
+```
+
+Expected output:
+
+```
+ * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: ...
+```
+
+The Debugger PIN varies between runs.
+
+Keep this terminal open while using the application.
 
 ### Step 6: Open the Application in a Browser
 
-Open `index.html` directly in a web browser — no web server is required.
+Go to:
 
-**Option 1 — File manager:** Navigate to the `experiment-01/` folder and double-click `index.html`.
-
-**Option 2 — Terminal (Linux / WSL):**
-
-```bash
-xdg-open experiment-01/index.html
+```
+http://127.0.0.1:5000
 ```
 
-**Observe:** The TechFest 2026 Event Registration form loads in the browser, showing all six fields and the Register button.
+The TechFest 2026 Event Registration form loads.
 
-## 10. Application Features
+![Registration form](Screenshots/Form.png)
 
-### User Registration Fields
+### Step 7: Stop the Application
 
-The form provides fields for:
+Press `Ctrl + C` in the terminal.
 
-- Full Name
-- Email
-- Phone Number
-- Department
-- Year of Study
-- Event
+## 10. Verification
 
-### Name Input Handling
+### Application Verification
 
-The JavaScript implementation removes characters other than letters and spaces from the Full Name field.
-
-### Phone Number Input Handling
-
-The JavaScript implementation removes characters other than numeric characters from the Phone Number field.
-
-### Registration Message
-
-After submitting the form, the application displays:
-
-```text
-Registration successful!
-```
-
-## 11. Verification
-
-Open `experiment-01/index.html` in a browser using Step 6 above. Verify the following:
+Start the app and open `http://127.0.0.1:5000`. Verify the following:
 
 | Check | How to verify | Expected result |
 |---|---|---|
-| Form loads correctly | Open the page | All six fields and the Register button are visible |
-| Name filtering | Type `"Test123 Student!"` into Full Name | Field shows only `"Test Student"` — digits and `!` removed immediately |
-| Phone filtering | Type `"98765abc"` into Phone Number | Field shows only `"98765"` — letters removed immediately |
-| Form submission | Fill all fields and click Register | `"Registration successful!"` appears below the form |
-| Required field validation | Leave a field empty and click Register | Browser highlights the empty field and blocks submission; no success message appears |
+| Form loads | Open the page | All six fields and Register button visible |
+| Name filtering | Type `"Test123 Student!"` into Full Name | Shows `"Test Student"` — digits and `!` removed immediately |
+| Phone filtering | Type `"98765abc"` into Phone Number | Shows `"98765"` — letters removed immediately |
+| Form submission | Fill all fields, click Register | Page reloads; `"Registration successful!"` appears in a green box |
+| Required field validation | Leave a field empty, click Register | Browser highlights the empty field; no success message |
+| Persistent storage | Submit, stop server with `Ctrl+C`, restart with `python app.py`, check database | Registration still present in the database |
 
-## 12. Result
+![Successful registration message](Screenshots/Successful%20Registration.png)
 
-The simple user registration form for the TechFest 2026 event was developed using HTML, CSS, and JavaScript.
+### Database Verification
+
+After at least one submission, open the SQLite shell:
+
+```bash
+sqlite3 registrations.db
+```
+
+Run:
+
+```sql
+SELECT * FROM registrations;
+```
+
+Each submitted registration appears as one row. Exit with:
+
+```sql
+.quit
+```
+
+## 11. Result
+
+The TechFest 2026 event registration form was evolved from a client-side HTML/CSS/JavaScript application into a Flask-backed web application with SQLite persistence. The form collects Full Name, Email, Phone Number, Department, Year of Study, and Event. Flask handles the POST submission, stores each registration in `registrations.db`, and displays a success message. Client-side input filtering for the name and phone fields continues to operate as in the original implementation.

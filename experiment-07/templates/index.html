@@ -3,15 +3,15 @@
 
 <head>
     <title>TechFest 2026 - Event Registration</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
-    <h1>TechFest 2026 - Docker Containerized Application</h1>
+    <h1>TechFest 2026 - Event Registration</h1>
     <h2>Register for the upcoming events</h2>
     <div class="form-container">
-    
-    <form  id="registrationForm">
+
+    <form id="registrationForm" action="/register" method="POST">
 
     <label for="name">Full Name:</label>
     <input
@@ -64,9 +64,16 @@
     <button type="submit">Register</button>
 
 </form>
-<p id="message"></p>
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <p class="success-message">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
 </div>
-<script src="script.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 
 </html>

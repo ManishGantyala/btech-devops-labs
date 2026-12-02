@@ -19,9 +19,9 @@ pipeline {
         stage('Validate') {
             steps {
                 sh '''
-                    test -f experiment-01/index.html
-                    test -f experiment-01/style.css
-                    test -f experiment-01/script.js
+                    test -f experiment-01/templates/index.html
+                    test -f experiment-01/static/style.css
+                    test -f experiment-01/static/script.js
                     echo "Experiment 01 files validated successfully."
                 '''
             }
@@ -40,9 +40,9 @@ pipeline {
         stage('Verify') {
             steps {
                 sh '''
-                    test -f /var/www/jenkins-demo/index.html
-                    test -f /var/www/jenkins-demo/style.css
-                    test -f /var/www/jenkins-demo/script.js
+                    test -f /var/www/jenkins-demo/templates/index.html
+                    test -f /var/www/jenkins-demo/static/style.css
+                    test -f /var/www/jenkins-demo/static/script.js
                     echo "Deployment verification successful."
                 '''
             }

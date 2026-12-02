@@ -1,168 +1,218 @@
-# Experiment 07 – Build and Run an Application Using a Dockerfile, Then Create a New Image Version After Modifying the Application
+# Experiment 07 – Build and Run a Flask Application Using a Dockerfile, Then Create a New Image Version After Modifying the Application
 
 ## Aim
 
-To containerize an application using a Dockerfile, build and run it as a Docker image/container, then modify the application and build a new image version to reflect that change.
+To containerize the Flask event registration application from Experiment 01 using a Dockerfile, build and run it as a Docker image/container, then modify the application and build a new image version to reflect that change.
 
 ## Learning Objectives
 
 By the end of this experiment, a student should be able to:
 
-- Explain what a Dockerfile is and how it turns application source into a Docker image.
-- Explain why this experiment's application is served using Nginx.
+- Explain what a Dockerfile is and how it turns a Flask application and its dependencies into a Docker image.
+- Explain why `host='0.0.0.0'` is required when running Flask inside a container.
 - Build a Docker image from a Dockerfile and run a container from it.
+- Submit a registration form through a Flask container and confirm the response.
 - Explain why an already-built image does not automatically reflect a later source change.
 - Build a new, separately tagged image version after modifying the application, and run it as a new container.
-- Verify two different versions of the same application, served from two different containers on different ports.
+- Verify two different versions of the same application running simultaneously from two different containers on different host ports.
 
-This experiment follows Experiment 06 (exploring Docker content-management commands) and applies those ideas to a real build-and-version workflow.
+This experiment follows Experiment 06 (Docker content-management commands) and applies those ideas to containerizing a real Flask application. The containerized image produced here is the starting point for Experiment 08 (Kubernetes).
 
 ## Requirements
 
 - Docker (as set up and explored in Experiment 06 — Docker Desktop with WSL2).
-- The application source used in earlier experiments (`index.html`, `style.css`, `script.js`) and a `Dockerfile`, present in this experiment's directory.
+- The Flask application source files in this experiment's directory (`app.py`, `requirements.txt`, `templates/`, `static/`) and a `Dockerfile`.
 - A web browser, to verify the running application.
 
 ## Concept
 
 ### Why a Dockerfile Is Needed
 
-A Docker image has to be built from *something* — a set of instructions describing what base environment to start from and what application files to include. A **Dockerfile** is that set of instructions: a plain text file that Docker reads to build an image automatically, instead of a person manually installing a web server and copying files into it every time.
+In Experiment 01, running the Flask application required manually creating a virtual environment, installing Flask, and running `python app.py`. A Dockerfile captures those steps as instructions that Docker executes automatically, producing a self-contained image that runs identically on any machine — without needing Python, a virtual environment, or any manual setup on the host.
 
-### What a Dockerfile Is, and How It Becomes an Image
-
-This experiment's Dockerfile is:
+### What This Experiment's Dockerfile Does
 
 ```dockerfile
-FROM nginx:alpine
+FROM python:3.11-slim
 
-COPY index.html /usr/share/nginx/html/
-COPY style.css /usr/share/nginx/html/
-COPY script.js /usr/share/nginx/html/
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+COPY templates/ ./templates/
+COPY static/ ./static/
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]
 ```
 
-- `FROM nginx:alpine` starts the image from an existing, pre-built Nginx image, rather than building a web server from scratch.
-- Each `COPY` instruction places one of the application's files into Nginx's default folder for served content (`/usr/share/nginx/html/`).
+| Instruction | What it does |
+|---|---|
+| `FROM python:3.11-slim` | Starts from a minimal official Python 3.11 image — provides Python without extra packages |
+| `WORKDIR /app` | Sets `/app` as the working directory inside the image for all following instructions |
+| `COPY requirements.txt .` | Copies `requirements.txt` from the build context into `/app` |
+| `RUN pip install --no-cache-dir -r requirements.txt` | Installs Flask into the image at build time |
+| `COPY app.py .` | Copies the Flask application file into `/app` |
+| `COPY templates/ ./templates/` | Copies the HTML template directory into `/app/templates/` |
+| `COPY static/ ./static/` | Copies the static files (CSS, JavaScript) into `/app/static/` |
+| `EXPOSE 5000` | Documents that Flask listens on port 5000 inside the container |
+| `CMD ["python", "app.py"]` | Runs `python app.py` when the container starts, which initialises the database and starts Flask |
 
-Running `docker build` against this file produces a Docker **image** — a fixed snapshot containing Nginx plus this application's files, ready to be run.
+### Why `COPY requirements.txt` Comes Before `COPY app.py`
 
-### Why Nginx
+Docker builds images one layer at a time and caches each layer. Because `requirements.txt` changes rarely while `app.py` and templates change more often, placing the `COPY requirements.txt` / `RUN pip install` instructions before the application `COPY` instructions means the dependency installation layer is reused from cache on most rebuilds. Only when `requirements.txt` itself changes does Docker re-run `pip install`. This is a standard Dockerfile optimisation.
 
-Nginx is used here as the web server that actually serves the application's static files (`index.html`, `style.css`, `script.js`) once the container is running. The application itself (from earlier experiments) is a static HTML/CSS/JS page with no server-side logic, so a plain web server is all that's needed to make it reachable over HTTP.
+### Why `host='0.0.0.0'` Is Required Inside a Container
 
-### From Image to Container
+By default, `app.run()` binds Flask to `127.0.0.1` — the loopback interface. Inside a container, `127.0.0.1` refers to the container's own loopback; the host machine cannot reach it, regardless of the `-p` port mapping used in `docker run`. Setting `host='0.0.0.0'` tells Flask to accept connections on all network interfaces, including the one Docker connects to the host. Without this, Flask starts but the application is unreachable from the browser.
 
-An **image** is a static template; a **container** is a running instance created from it with `docker run`. Multiple containers can be run from the same image, and — as this experiment shows — a new image version produces a container that behaves differently from one made from an older image version.
+This change is made only in `experiment-07/app.py`. The `experiment-01/app.py` is not modified — `experiment-07/app.py` is a separate copy prepared for container use.
 
-### Image Versioning with Tags
+### SQLite Inside a Container
 
-Each image build in this experiment is given a version **tag** — `v1`, then later `v2` — as part of its name (`techfest-app:v1`, `techfest-app:v2`). This keeps the two builds distinguishable and lets both exist locally at the same time, rather than one silently overwriting the other.
+Flask writes `registrations.db` to its working directory (`/app/`) inside the container. Data stored this way lives in the container's writable layer — it is accessible for the container's lifetime and is lost when the container is removed with `docker rm`. This is expected behaviour for this experiment. Docker volumes handle data persistence across container restarts, but they are not part of this experiment's scope.
 
-### Why Changing the Application Does Not Change an Existing Image
+### From Image to Container, and Image Versioning
 
-An image is a snapshot taken at build time. Editing `index.html`, `style.css`, or `script.js` afterward changes only the files on disk — it does **not** change any image already built from them, and it does **not** change any container already running from that image. The only way for the change to reach an image is to run `docker build` again, which is why this experiment builds a second, separately tagged image (`v2`) after modifying the application, rather than expecting the `v1` container to somehow pick up the change.
+An **image** is a fixed snapshot produced by `docker build`. A **container** is a running instance created from an image by `docker run`. Modifying source files after a build does not change the image or any running container — a new `docker build` is required. This experiment demonstrates that directly:
 
-### Overall Flow of This Experiment
+1. Build `techfest-app:v1`, run it, verify it.
+2. Modify the application source.
+3. Build `techfest-app:v2`, run it on a separate host port, verify the change.
+
+Both image versions coexist locally with distinct tags, making the before/after comparison direct and simultaneous.
+
+### Overall Flow
 
 **Initial build and run:**
 
 ```text
-Application Source
-      ↓
+Flask application source
+        ↓
 Dockerfile
-      ↓
+        ↓
 docker build
-      ↓
+        ↓
 techfest-app:v1
-      ↓
+        ↓
 docker run
-      ↓
-techfest-container
-      ↓
-Application served by Nginx
+        ↓
+techfest-container (host port 5001 → container port 5000)
+        ↓
+Flask application reachable at http://localhost:5001
 ```
 
 **After modifying the application:**
 
 ```text
-Modify Application
-      ↓
+Modify templates/index.html
+        ↓
 docker build
-      ↓
+        ↓
 techfest-app:v2
-      ↓
+        ↓
 docker run
-      ↓
-techfest-container-v2
-      ↓
-Updated Application on port 8081
+        ↓
+techfest-container-v2 (host port 5002 → container port 5000)
+        ↓
+Updated Flask application reachable at http://localhost:5002
 ```
+
+## Project Structure
+
+```text
+experiment-07/
+├── Dockerfile
+├── app.py
+├── requirements.txt
+├── templates/
+│   └── index.html
+└── static/
+    ├── style.css
+    └── script.js
+```
+
+All files must be present in `experiment-07/` before running `docker build` — they form the build context that Docker reads.
 
 ## Procedure
 
-### Step 1 — Prepare the Application and Dockerfile
+### Step 1 — Confirm the Application Files and Dockerfile
 
-**What:** Place the application files (`index.html`, `style.css`, `script.js`) and the `Dockerfile` above together in the experiment's directory.
+**What:** Verify the experiment directory contains the Flask application and the Dockerfile.
 
-**Why:** `docker build` needs the Dockerfile and the files it references (via `COPY`) to be available together, in the same build context.
+**Why:** `docker build` needs the Dockerfile and all files it references (via `COPY`) present together in the build context directory.
 
-**Action/Command:** No build command yet — this step is the file layout the later `docker build` commands depend on.
+**Command:**
 
-**Observe:** `experiment-07/` contains `Dockerfile`, `index.html`, `style.css`, and `script.js`.
+```bash
+ls experiment-07/
+ls experiment-07/templates/
+ls experiment-07/static/
+```
+
+**Observe:** `experiment-07/` contains `Dockerfile`, `app.py`, `requirements.txt`, `templates/`, and `static/`. `templates/` contains `index.html`; `static/` contains `style.css` and `script.js`.
 
 ### Step 2 — Build `techfest-app:v1`
 
 **What:** Build the first Docker image from the Dockerfile.
 
-**Why:** This turns the application source and the Dockerfile's instructions into a runnable image, tagged `v1`.
+**Why:** This installs Flask and packages the entire Flask application source into a single image, tagged `v1`.
 
-**Action/Command:**
+**Command:** Run from the `experiment-07/` directory:
 
 ```bash
 docker build -t techfest-app:v1 .
 ```
 
-**Observe:** The build completes, and `techfest-app:v1` appears in the local image list (`docker images`).
+**Observe:** The build output shows each layer completing in order. The `pip install` step downloads Flask. The build ends with:
 
-### Step 3 — Run `techfest-container`
-
-**What:** Run a container from the `techfest-app:v1` image, named `techfest-container`.
-
-**Why:** This is what actually starts Nginx and makes the application reachable, rather than just having it as an unstarted image.
-
-**Action/Command:**
-
-```bash
-docker run -d --name techfest-container -p <host-port>:80 techfest-app:v1
+```text
+Successfully built <image-id>
+Successfully tagged techfest-app:v1
 ```
 
-Replace `<host-port>` with any available port on the host machine. Choose a port that is not already in use — check with `sudo lsof -i :<port>` before running.
+`techfest-app:v1` appears in `docker images`.
+
+### Step 3 — Run `techfest-container` from `techfest-app:v1`
+
+**What:** Start a container from `techfest-app:v1`, mapping host port 5001 to the container's Flask port 5000.
+
+**Why:** The image is a static template; running it creates a live container with Flask started inside it. Port 5001 on the host is mapped to port 5000 inside the container — this is the path a browser request takes to reach Flask.
+
+**Command:**
+
+```bash
+docker run -d --name techfest-container -p 5001:5000 techfest-app:v1
+```
 
 | Flag | Meaning |
 |---|---|
-| `-d` | Detached mode — runs the container in the background, returning control to the terminal immediately instead of attaching to the container's output |
-| `--name techfest-container` | Assigns the container a human-readable name so you can reference it in later commands (e.g., `docker stop techfest-container`) without looking up its ID |
-| `-p <host-port>:80` | Maps the chosen host port to port 80 inside the container. Nginx listens on port 80 inside the container; accessing `http://localhost:<host-port>` on the host reaches it |
+| `-d` | Detached — runs the container in the background |
+| `--name techfest-container` | Assigns a fixed name for use in later commands |
+| `-p 5001:5000` | Maps host port 5001 to container port 5000 (where Flask is listening) |
 
-**Observe:** `techfest-container` appears as a running container (`docker ps`).
+**Observe:** `docker ps` lists `techfest-container` as running.
 
-### Step 4 — Verify the Application Through Nginx
+### Step 4 — Verify the Flask Application (v1)
 
-**What:** Open the application in a browser, through the running `techfest-container`.
+**What:** Open the registration form in a browser through the running container.
 
-**Why:** Confirms the image build and container run actually produced a working, servable application — not just a container that exists.
+**Why:** Confirms the image build and container startup produced a working Flask application, not just a container that exists.
 
-**Action/Command:** Open `http://localhost:<host-port>` in a browser, using the port chosen in Step 3.
+**Action:** Open `http://localhost:5001` in a browser.
 
-**Observe:** The registration page loads, served by Nginx from inside the container.
+**Observe:** The TechFest 2026 Event Registration form loads with the heading **"TechFest 2026 - Event Registration"**. Submit a test registration — the page should reload and display the green "Registration successful!" message, confirming Flask is receiving and handling form submissions inside the container.
 
 ### Step 5 — Modify the Application
 
-**What:** Change the application's source.
+**What:** Change the page heading in `experiment-07/templates/index.html`.
 
-**Why:** This is the change that the next image version (`v2`) needs to be built to reflect.
+**Why:** This is the source change that `techfest-app:v2` will capture. The running `techfest-container` (from `v1`) will not pick up this change automatically — the image must be rebuilt.
 
-**Action/Command:** Open `experiment-07/index.html` and find the main heading line:
+**Action:** Open `experiment-07/templates/index.html` and find:
 
 ```html
 <h1>TechFest 2026 - Event Registration</h1>
@@ -176,55 +226,55 @@ Change it to:
 
 Save the file.
 
-**Observe:** This is the only line changed between the Experiment 01 and Experiment 07 versions of `index.html`. Save the file — the change takes effect in the next `docker build`.
+**Observe:** The change is made only on disk. Reload `http://localhost:5001` — `techfest-container` still shows the old heading, confirming that a running container does not re-read source files. A new image build is needed.
 
 ### Step 6 — Build `techfest-app:v2`
 
 **What:** Build a new image from the same Dockerfile, now reading the modified application files, tagged `v2`.
 
-**Why:** As established in the Concept section, the running `techfest-container` (from `v1`) does not pick up this change on its own — a new image has to be built from the updated source.
+**Why:** `docker build` re-reads all source files from disk at build time. The modified `templates/index.html` is picked up; the resulting image is a new snapshot containing the change.
 
-**Action/Command:**
+**Command:** Run from the `experiment-07/` directory:
 
 ```bash
 docker build -t techfest-app:v2 .
 ```
 
-**Observe:** The build completes, and `techfest-app:v2` appears in the local image list alongside `techfest-app:v1`.
+**Observe:** `techfest-app:v2` appears in `docker images` alongside `techfest-app:v1`. The `pip install` layer is served from Docker's build cache — `requirements.txt` did not change, so this step completes faster than in the first build.
 
-### Step 7 — Run `techfest-container-v2`
+### Step 7 — Run `techfest-container-v2` from `techfest-app:v2`
 
-**What:** Run a new container from the `techfest-app:v2` image, named `techfest-container-v2`, mapped to port 8081.
+**What:** Start a new container from `techfest-app:v2`, on host port 5002.
 
-**Why:** A new container is needed to actually run the new image version; mapping it to a different host port (8081) lets it run alongside `techfest-container` without a port conflict.
+**Why:** A new container is required to run the new image. Port 5002 lets it run alongside `techfest-container` (port 5001) without a port conflict.
 
-**Action/Command:**
+**Action:** Confirm port 5002 is free (`sudo lsof -i :5002`), then run:
 
 ```bash
-docker run -d --name techfest-container-v2 -p 8081:80 techfest-app:v2
+docker run -d --name techfest-container-v2 -p 5002:5000 techfest-app:v2
 ```
 
-**Observe:** `techfest-container-v2` appears as a running container (`docker ps`), separate from `techfest-container`.
+**Observe:** `docker ps` lists both `techfest-container` and `techfest-container-v2` running simultaneously.
 
-### Step 8 — Verify Port 8081 Mapping
+### Step 8 — Verify the Updated Application (v2)
 
-**What:** Confirm `techfest-container-v2` is reachable on port 8081.
+**What:** Confirm `techfest-container-v2` on port 5002 serves the modified heading, and `techfest-container` on port 5001 is unchanged.
 
-**Why:** This is what proves the `-p 8081:80` mapping in Step 7 actually took effect.
+**Why:** This is the final evidence that each image version is an independent snapshot and that source changes only take effect after a new build.
 
-**Action/Command:** Open `http://localhost:8081` in a browser.
+**Action:** Open both addresses in a browser:
 
-**Observe:** The application loads via port 8081.
+- `http://localhost:5001` — v1 container
+- `http://localhost:5002` — v2 container
 
-### Step 9 — Verify the Updated Application Is Being Served
+**Observe:**
 
-**What:** Confirm the page loaded on port 8081 reflects the Step 5 modification.
+- Port 5002: heading reads **"TechFest 2026 - Docker Containerized Application"** — the modification is present.
+- Port 5001: heading still reads **"TechFest 2026 - Event Registration"** — the v1 container is unchanged.
 
-**Why:** This is the final check that `v2` genuinely serves the updated application, and not a stale copy.
+Submit a registration on port 5002 to confirm Flask is fully operational in the v2 container.
 
-**Action/Command:** Inspect the loaded page's heading at `http://localhost:8081`.
-
-**Observe:** The heading reads "TechFest 2026 - Docker Containerized Application," matching the modified `index.html`, confirming `techfest-container-v2` is serving the updated application.
+![v2 application at http://localhost:5002 showing the updated heading](Screenshots/Docker%20v2.png)
 
 ## Observation / Verification
 
@@ -232,34 +282,40 @@ docker run -d --name techfest-container-v2 -p 8081:80 techfest-app:v2
 |---|---|---|
 | `techfest-app:v1` exists | `docker images` | The first image was built successfully |
 | `techfest-container` runs | `docker ps` | A container was started from `techfest-app:v1` |
-| Application is served (v1) | Browser, via `techfest-container` on the chosen host port | Nginx is serving the application from the `v1` image |
-| Application source modified | `experiment-07/index.html` | Heading changed to "TechFest 2026 - Docker Containerized Application" |
-| `techfest-app:v2` exists | `docker images` | A second image was built after the modification |
+| Form loads and registration succeeds (v1) | Browser at `http://localhost:5001` | Flask handles requests inside the v1 container |
+| Running v1 container does not reflect the modified heading | Browser at `http://localhost:5001` after Step 5 | An existing image/container does not automatically pick up source changes |
+| `techfest-app:v2` exists | `docker images` | A second image was built from the modified source |
 | `techfest-container-v2` runs | `docker ps` | A new container was started from `techfest-app:v2` |
-| Port 8081 serves the updated application | Browser, `http://localhost:8081` | `techfest-container-v2` correctly serves the modified application |
+| Port 5002 shows "Docker Containerized Application" | Browser at `http://localhost:5002` | v2 container serves the updated application |
+| Port 5001 still shows "Event Registration" | Browser at `http://localhost:5001` | v1 container is unaffected by the source change or v2 build |
+
+![Terminal showing both image versions in docker images and docker logs output from both containers](Screenshots/Terminal%20Output.png)
 
 ## Common Mistakes
 
 | Mistake | Symptom | Fix |
 |---|---|---|
-| Rebuilding an image without changing the tag | The old version is silently overwritten, with no way to compare v1 and v2 | Give each build a distinct tag, as with `v1` and `v2` here |
-| Expecting `techfest-container` to show the modified application | The running v1 container still serves the old heading after editing the source | A running container does not re-read the source; a new image must be built and run |
-| Confusing an image with a container | Trying to "run" or "access" `techfest-app:v2` directly as if it were live | An image must be started with `docker run` to become a running container |
-| Port conflicts | `docker run` for `techfest-container-v2` fails if its host port is already in use | Map `techfest-container-v2` to a free port (8081, as used here), separate from `techfest-container`'s port |
-| Running the wrong image version | Port 8081 unexpectedly shows the old heading | Confirm the container was run from `techfest-app:v2`, not `techfest-app:v1` |
-| Skipping verification after the rebuild | Assuming the update worked without checking | Always reload the page and check the content, as in Steps 4 and 9 |
+| `app.run()` without `host='0.0.0.0'` | Container starts and runs, but browser cannot reach the application on the mapped port | Confirm `app.py` uses `app.run(host='0.0.0.0', ...)` and rebuild |
+| Running `docker build` from the wrong directory | `COPY` instructions fail — "file not found" | Run `docker build` from the `experiment-07/` directory; the `.` at the end refers to the current directory as the build context |
+| Expecting `techfest-container` to show the modified heading | Port 5001 still shows the old heading after editing the source | A running container does not re-read source files; build `techfest-app:v2` and run a new container |
+| Rebuilding without changing the tag | The old version is silently overwritten; v1 and v2 cannot be compared | Use a new tag for each build (`v1`, `v2`) |
+| Port 5001 or 5002 already in use | `docker run` fails with "port is already allocated" | Check with `sudo lsof -i :5001` and `sudo lsof -i :5002`; stop the conflicting process first |
+| Container name already in use | `docker run` fails with "Conflict. The container name … is already in use" | A stopped container with the same name still occupies the name. Remove it first with `docker rm <container-name>`, then re-run |
+| Expecting SQLite data to persist after `docker rm` | Registrations disappear when the container is removed | SQLite data lives in the container's writable layer and is lost on removal. Docker volumes address this — not covered in this experiment |
 
 ## Quick Reference
 
 | Command | Purpose |
 |---|---|
 | `docker build -t techfest-app:v1 .` | Build the first image version from the Dockerfile |
-| `docker run -d --name techfest-container -p <host-port>:80 techfest-app:v1` | Run a container from the v1 image (choose an available host port) |
+| `docker run -d --name techfest-container -p 5001:5000 techfest-app:v1` | Run the v1 container; host port 5001 maps to Flask port 5000 |
 | `docker build -t techfest-app:v2 .` | Build a new image version after modifying the application |
-| `docker run -d --name techfest-container-v2 -p 8081:80 techfest-app:v2` | Run a new container from the v2 image, on port 8081 |
+| `docker run -d --name techfest-container-v2 -p 5002:5000 techfest-app:v2` | Run the v2 container; host port 5002 maps to Flask port 5000 |
 | `docker images` | Confirm both `techfest-app:v1` and `techfest-app:v2` exist locally |
-| `docker ps` | Confirm `techfest-container` and `techfest-container-v2` are both running |
+| `docker ps` | Confirm both containers are running |
+| `http://localhost:5001` | Access the v1 container |
+| `http://localhost:5002` | Access the v2 container |
 
 ## Result
 
-The application from earlier experiments was containerized using a Dockerfile based on `nginx:alpine`, and built into a first image, `techfest-app:v1`. A container, `techfest-container`, was run from that image, and the application was verified as being served through Nginx. The application source was then modified — the page heading was changed to "TechFest 2026 - Docker Containerized Application" — and, because the running `v1` container does not reflect source changes on its own, a new image, `techfest-app:v2`, was built from the updated source. A new container, `techfest-container-v2`, was run from that image on port 8081, and the updated application was verified as being correctly served at `http://localhost:8081`, demonstrating the full flow from application source through a Dockerfile to a versioned image and container, and how that flow repeats after a source change.
+The Flask event registration application from Experiment 01 was containerized using a Dockerfile based on `python:3.11-slim`. The Dockerfile installs Flask from `requirements.txt`, copies the application source (`app.py`, `templates/`, `static/`), exposes port 5000, and starts the application with `python app.py`. A first image, `techfest-app:v1`, was built and run as `techfest-container` on host port 5001; the registration form and submission were verified working through Flask inside the container. The application was then modified — the page heading was changed to "TechFest 2026 - Docker Containerized Application" — and a new image, `techfest-app:v2`, was built from the updated source. A second container, `techfest-container-v2`, was run from the v2 image on host port 5002 and verified as serving the updated application, while `techfest-container` on port 5001 continued serving the original heading, demonstrating that each image is an independent snapshot and that source changes require a new build to take effect.

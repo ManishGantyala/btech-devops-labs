@@ -27,7 +27,7 @@ sudo apt install git -y
 ```
 
 - A terminal or command prompt.
-- The three Experiment 01 files (`index.html`, `style.css`, `script.js`) that you built in Experiment 01.
+- The Experiment 01 Flask application (`app.py`, `requirements.txt`, `templates/index.html`, `static/style.css`, `static/script.js`) completed in Experiment 01.
 
 **Branch name note:** Recent versions of Git name the default branch `main`; older versions may name it `master`. This guide uses `main` throughout — if your system uses `master`, substitute `master` wherever `main` appears in the steps below.
 
@@ -332,25 +332,37 @@ git init
 
 The Experiment 01 application files go inside an `experiment-01/` subfolder. This folder structure (`experiment-01/`, `experiment-02/`, …) mirrors how the experiments are organized throughout the series.
 
-```bash
-mkdir experiment-01
-```
-
-Copy your three Experiment 01 files into `experiment-01/`. Adjust the source path to wherever your files are saved:
+Create the required directories:
 
 ```bash
-cp /path/to/your/index.html experiment-01/
-cp /path/to/your/style.css  experiment-01/
-cp /path/to/your/script.js  experiment-01/
+mkdir -p experiment-01/templates experiment-01/static
 ```
 
-Confirm the files are in place:
+Copy the Experiment 01 files into the correct locations. Adjust the source path to wherever your Experiment 01 folder is saved:
+
+```bash
+cp /path/to/experiment-01/app.py               experiment-01/
+cp /path/to/experiment-01/requirements.txt     experiment-01/
+cp /path/to/experiment-01/templates/index.html experiment-01/templates/
+cp /path/to/experiment-01/static/style.css     experiment-01/static/
+cp /path/to/experiment-01/static/script.js     experiment-01/static/
+```
+
+Confirm the structure is in place:
 
 ```bash
 ls experiment-01/
+ls experiment-01/templates/
+ls experiment-01/static/
 ```
 
-**Observe:** `index.html`, `style.css`, and `script.js` are listed inside `experiment-01/`.
+**Observe:**
+
+```text
+experiment-01/:           app.py  requirements.txt  static/  templates/
+experiment-01/templates/: index.html
+experiment-01/static/:    script.js  style.css
+```
 
 ### Step 16.5 — Create a `.gitignore` File
 
@@ -364,6 +376,7 @@ Common patterns to ignore:
 | `.env` | Files containing passwords or API keys — never commit these |
 | `__pycache__/` | Python bytecode cache directories |
 | `.venv/` | Python virtual environment directories |
+| `*.db` | SQLite database files — `registrations.db` is generated at runtime by the Flask app and should not be committed |
 
 Create a `.gitignore` for your working repository now, before your first commit:
 
@@ -373,6 +386,7 @@ cat > .gitignore << 'EOF'
 .env
 __pycache__/
 .venv/
+*.db
 EOF
 ```
 
@@ -437,7 +451,9 @@ git push -u origin main
 
 The `-u` flag links your local `main` branch to the remote `main` branch, so future pushes in this repository only need `git push`.
 
-**Observe:** after the push completes, open your GitHub repository in a browser. The `experiment-01/` folder and the three files inside it should be visible on the repository's main page. This is your working repository — it is what Experiment 03 continues from.
+**Authentication note:** GitHub does not accept account passwords for `git push` over HTTPS. When prompted for a password, use a Personal Access Token (PAT) instead. Create one at GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic). Give it the `repo` scope.
+
+**Observe:** after the push completes, open your GitHub repository in a browser. The `experiment-01/` folder containing `app.py`, `requirements.txt`, `templates/`, and `static/` should be visible on the repository's main page. This is your working repository — it is what Experiment 03 continues from.
 
 ### Step 20 — Pull from GitHub
 
@@ -461,7 +477,7 @@ git status
 ls experiment-01/
 ```
 
-**Observe:** `git status` shows a clean working tree. The `experiment-01/` folder and all three files are present — cloning downloads everything automatically. Unlike `git init`, `git clone` also sets up `origin` automatically: run `git remote -v` to confirm it already points to your GitHub repository.
+**Observe:** `git status` shows a clean working tree. The `experiment-01/` folder and its files (`app.py`, `requirements.txt`, `templates/`, `static/`) are present — cloning downloads everything automatically. Unlike `git init`, `git clone` also sets up `origin` automatically: run `git remote -v` to confirm it already points to your GitHub repository.
 
 Return to your main working directory:
 
@@ -491,7 +507,7 @@ Run these commands to confirm the experiment has been carried out correctly:
 | `git log --oneline` (in `devops-lab/`) | At least one commit with a meaningful message |
 | `git branch` | `main` branch exists |
 | `git remote -v` | `origin` points to your own GitHub repository URL |
-| GitHub repository page in browser | `experiment-01/` folder with `index.html`, `style.css`, `script.js` visible |
+| GitHub repository page in browser | `experiment-01/` folder with `app.py`, `requirements.txt`, `templates/`, `static/` visible |
 | `git status` (in `devops-lab-clone/`) | Clean working tree; `experiment-01/` files present |
 
 ## 12. Common Mistakes
